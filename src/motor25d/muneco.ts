@@ -23,9 +23,12 @@ export type Ropa = {
   chaleco?: string; chaqueta?: string; peto?: string; parche?: string;
   pajarita?: string; corbata?: string; lunares?: string; rayas?: string; tirantes?: string; cadena?: boolean;
   sombrero?: Sombrero; colorSombrero?: string; pelo?: string; bigote?: boolean; gafas?: boolean; auriculares?: boolean; gafasSol?: string; estampado?: "rayo" | "estrella" | "cara"; colorEstampado?: string;
+  // ropa de época (Navidad): túnica larga, fajín, manto, velo (María), pañuelo con cordón (José, pastores), barba,
+  // corona de laurel (emperador), alas y aureola (ángeles), cayado (pastores)
+  tunica?: string; fajin?: string; manto?: string; velo?: string; panuelo?: string; barba?: string; laurel?: boolean; alas?: string; halo?: boolean; cayado?: boolean;
 };
 export type Gesto = "normal" | "sonrisa" | "risa" | "sorpresa" | "susto" | "enfado" | "dientes" | "duda" | "nervioso" | "chulo" | "triste" | "grito" | "ojosCerrados";
-export type Pose = "quieto" | "anda" | "baila" | "brazosArriba" | "manosCabeza" | "sostiene" | "senala" | "brazosCruzados" | "puno";
+export type Pose = "quieto" | "anda" | "baila" | "brazosArriba" | "manosCabeza" | "sostiene" | "senala" | "brazosCruzados" | "puno" | "manosJuntas" | "brazosAbiertos" | "llama";
 export type MunecoOpts = { gesto?: Gesto; pose?: Pose; fase?: number; mira?: number; parpadeo?: number; luz?: number; sudor?: boolean; rubor?: boolean; inclina?: number; giro?: number; espaldas?: boolean };
 
 export const muneco = (p: Pen, r: Ropa, o: MunecoOpts = {}) => {
@@ -54,6 +57,22 @@ export const muneco = (p: Pen, r: Ropa, o: MunecoOpts = {}) => {
       g.fillStyle = gr; g.fillRect(0, 0, 600, 1000); });
   };
 
+  // ---------- alas (detrás de todo) ----------
+  if (r.alas) {
+    const al = Math.sin(two * fase) * 0.12;
+    for (const lado of [-1, 1]) {
+      g.save(); g.translate(cx + lado * 40, torTop + 60); g.rotate(lado * (-0.25 + al)); g.scale(lado, 1);
+      const pl: P2[] = [[0, 0]];
+      for (let k = 0; k <= 16; k++) { const t = k / 16, ang = -1.25 + t * 1.9, rr = 150 + 80 * Math.sin(t * Math.PI) ; pl.push([Math.cos(ang) * rr + 40, Math.sin(ang) * rr * 0.9 - 40 + (k % 2 ? 18 : 0)]); }
+      pl.push([60, 60]);
+      shape(pl, r.alas, 7);
+      g.strokeStyle = "rgba(120,140,180,0.45)"; g.lineWidth = 4;
+      for (const [a, b] of [[[40, 10], [200, -150]], [[50, 30], [190, -60]], [[50, 45], [140, 20]]] as [P2, P2][]) { g.beginPath(); g.moveTo(a[0], a[1]); g.quadraticCurveTo((a[0] + b[0]) / 2 + 10, (a[1] + b[1]) / 2 - 20, b[0], b[1]); g.stroke(); }
+      g.restore();
+    }
+  }
+  // manto: capa detrás del cuerpo
+  if (r.manto) shape([[cx - torW * 0.5, torTop + 10], [cx + torW * 0.5, torTop + 10], [cx + torW * 0.72, sole - 40], [cx - torW * 0.72, sole - 40]], mix(r.manto, "#000000", 0.18), OL);
   // ---------- piernas y zapatos ----------
   const pierna = (lado: number, ph: number) => {
     const hx = cx + lado * 40, sw = pose === "anda" ? Math.sin(two * (fase + ph)) * 34 : 0;
@@ -63,7 +82,10 @@ export const muneco = (p: Pen, r: Ropa, o: MunecoOpts = {}) => {
     const zc = r.zapatos ?? INK;
     shape(elp(fx + lado * 16, fy - 8, 30, 15), zc, zc === INK ? 0 : 6);
   };
-  pierna(-1, 0); pierna(1, 0.5);
+  if (r.tunica) {
+    for (const lado of [-1, 1]) { const sw = pose === "anda" ? Math.sin(two * (fase + (lado > 0 ? 0.5 : 0))) * 22 : 0; const fx = cx + lado * 44 + sw;
+      stroke([[fx - lado * 4, sole - 60], [fx, sole - 14]], 15); shape(elp(fx + lado * 14, sole - 8, 30, 13), r.zapatos ?? "#8a5a30", 6); stroke([[fx - 10, sole - 18], [fx + 22 * lado, sole - 10]], 4, "#3a2414"); }
+  } else { pierna(-1, 0); pierna(1, 0.5); }
 
   // ---------- brazos (detrás el izquierdo, delante el derecho) ----------
   const hombro = (lado: number): P2 => [cx + lado * torW * 0.44, torTop + 46 - (bailando ? lado * S * 12 : 0)];
@@ -79,6 +101,9 @@ export const muneco = (p: Pen, r: Ropa, o: MunecoOpts = {}) => {
       case "senala": return lado > 0 ? { codo: [sx + 70, sy + 10], mano: [sx + 150, sy - 10] } : { codo: [sx - 22, sy + 70], mano: [sx - 26, sy + 150] };
       case "brazosCruzados": return { codo: [sx + lado * 36, sy + 92], mano: [cx - lado * 40, sy + 70] };
       case "puno": return lado > 0 ? { codo: [sx + 60, sy - 30], mano: [sx + 70, sy - 140] } : { codo: [sx - 22, sy + 70], mano: [sx - 26, sy + 150] };
+      case "manosJuntas": return { codo: [sx + lado * 30, sy + 80], mano: [cx + lado * 12, sy + 60] };
+      case "brazosAbiertos": return { codo: [sx + lado * 80, sy + 10], mano: [sx + lado * 150, sy - 50 + Math.sin(two * fase) * 8] };
+      case "llama": { const k = Math.max(0, Math.sin(two * fase * 2)); return lado > 0 ? { codo: [sx + 70, sy + 20], mano: [sx + 120 + k * 22, sy - 30] } : { codo: [sx - 22, sy + 70], mano: [sx - 26, sy + 150] }; }
       default: return { codo: [sx + lado * 26, sy + 75], mano: [sx + lado * 32, sy + 155] };
     }
   };
@@ -97,6 +122,26 @@ export const muneco = (p: Pen, r: Ropa, o: MunecoOpts = {}) => {
     const w = torW / 2 * (sy > 0 ? 1.0 : 0.86 + 0.14 * (1 + sy)), h = torH / 2;
     tor.push([cx + sx * w, torTop + torH / 2 + sy * h]);
   }
+  if (r.tunica) {
+    const tb = sole - 56, sw = pose === "anda" ? Math.sin(two * fase) * 10 : 0;
+    const tun: P2[] = [[cx - torW * 0.42, torTop + 4], [cx - torW * 0.2, torTop - 10], [cx + torW * 0.2, torTop - 10], [cx + torW * 0.42, torTop + 4],
+      [cx + torW * 0.52, hip], [cx + torW * 0.62 + sw, tb], [cx - torW * 0.62 + sw, tb], [cx - torW * 0.52, hip]];
+    shape(tun, r.tunica);
+    p.clip(tun, () => {
+      g.strokeStyle = "rgba(20,10,40,0.22)"; g.lineWidth = 5;
+      for (const k of [-0.32, 0, 0.3]) { g.beginPath(); g.moveTo(cx + k * torW, hip - 20); g.quadraticCurveTo(cx + k * torW * 1.2 + sw * 0.5, (hip + tb) / 2, cx + k * torW * 1.35 + sw, tb); g.stroke(); }
+      g.fillStyle = mix(r.tunica!, "#000000", 0.2); g.fillRect(cx - 200, tb - 16, 400, 16);
+      if (r.fajin) { g.fillStyle = r.fajin; g.fillRect(cx - 200, hip - 30, 400, 26); g.fillStyle = "rgba(255,255,255,0.25)"; g.fillRect(cx - 200, hip - 26, 400, 4); }
+    });
+    sombreado(tun, -30, -40, 0.3); p.poly(tun, null, OL);
+    if (r.fajin) { stroke([[cx + 24, hip - 6], [cx + 34, hip + 70]], 12, r.fajin); stroke([[cx + 36, hip - 6], [cx + 54, hip + 62]], 12, r.fajin); }
+    // cuello en pico
+    p.stroke([[cx - 26, torTop - 6], [cx, torTop + 34], [cx + 26, torTop - 6]], 6);
+    if (r.manto) { // banda del manto cruzando el pecho
+      shape([[cx - torW * 0.46, torTop - 2], [cx - torW * 0.22, torTop - 12], [cx + torW * 0.56, hip + 30], [cx + torW * 0.5, hip + 80]], r.manto, 7);
+      g.strokeStyle = "rgba(255,255,255,0.2)"; g.lineWidth = 4; g.beginPath(); g.moveTo(cx - torW * 0.3, torTop + 4); g.lineTo(cx + torW * 0.48, hip + 46); g.stroke();
+    }
+  } else {
   shape(tor, r.camisa);
   p.clip(tor, () => {
     if (r.lunares) for (let y = torTop + 20; y < hip; y += 34) for (let x = cx - 100 + ((y / 34) % 2) * 17; x < cx + 100; x += 34) p.dot(x, y, 6.5, r.lunares);
@@ -136,6 +181,7 @@ export const muneco = (p: Pen, r: Ropa, o: MunecoOpts = {}) => {
   });
   sombreado(tor, -30, -26, 0.3);
   p.poly(tor, null, OL);
+  }
   // cuello: corbata o pajarita
   if (r.corbata) shape([[cx - 10, torTop + 6], [cx + 10, torTop + 6], [cx + 16, torTop + 110], [cx, torTop + 128], [cx - 16, torTop + 110]], r.corbata, 5);
   if (r.pajarita) {
@@ -147,6 +193,19 @@ export const muneco = (p: Pen, r: Ropa, o: MunecoOpts = {}) => {
 
   // ---------- cabeza ----------
   const head = elp(hcx, hcy, headR, headR * 0.94, 64);
+  const tela = r.velo ?? r.panuelo;
+  if (tela) { // capucha de tela: rodea la cabeza y cae hasta los hombros (María, hasta el pecho)
+    const fondo = hcy + headR * (r.velo ? 1.65 : 1.05), anchoB = headR * (r.velo ? 1.32 : 1.2);
+    const cap: P2[] = [];
+    for (let k = 0; k <= 30; k++) { const a = Math.PI * (1 - 0.06) - Math.PI * 0.88 * (k / 30) * -1; void a; }
+    cap.push([hcx - anchoB, fondo]);
+    for (let k = 0; k <= 30; k++) { const a = Math.PI * (0.92 + 1.16 * k / 30); cap.push([hcx + Math.cos(a) * headR * 1.17, hcy - 4 + Math.sin(a) * headR * 1.15]); }
+    cap.push([hcx + anchoB, fondo]);
+    for (let k = 1; k < 12; k++) { const t = k / 12; cap.push([hcx + anchoB - 2 * anchoB * t, fondo + Math.sin(t * Math.PI) * 18]); }
+    shape(cap, mix(tela, "#000000", 0.14), OL);
+    g.strokeStyle = "rgba(20,10,40,0.18)"; g.lineWidth = 4;
+    for (const lado of [-1, 1]) { g.beginPath(); g.moveTo(hcx + lado * headR * 1.05, hcy + headR * 0.3); g.quadraticCurveTo(hcx + lado * headR * 1.2, fondo - 40, hcx + lado * anchoB * 0.92, fondo - 6); g.stroke(); }
+  }
   if (r.sombrero === "melena") shape(elp(hcx, hcy + 20, headR * 1.08, headR * 1.0, 48, 150, 390), r.pelo ?? "#3a2a20", OL);
   shape(head, "#fbfbf8");
   sombreado(head, -34, -36, 0.28);
@@ -212,6 +271,14 @@ export const muneco = (p: Pen, r: Ropa, o: MunecoOpts = {}) => {
       default: p.stroke([[fcx - 22, my], [fcx + 22, my]], 8);
     }
   };
+  if (r.barba) {
+    const bpts: P2[] = [];
+    for (let k = 0; k <= 20; k++) { const a = Math.PI * (0.02 + 0.96 * k / 20); bpts.push([hcx + Math.cos(a) * headR * 0.88, hcy + 28 + Math.sin(a) * headR * 0.9]); }
+    bpts.push([fcx + 30, my + 10], [fcx + 44, my - 22], [fcx - 44, my - 22], [fcx - 30, my + 10]);
+    shape(bpts, r.barba, 7);
+    shape([[fcx, my - 22], [fcx - 46, my - 12], [fcx - 52, my - 28], [fcx - 16, my - 34]], r.barba, 0); shape([[fcx, my - 22], [fcx + 46, my - 12], [fcx + 52, my - 28], [fcx + 16, my - 34]], r.barba, 0);
+    p.arc(fcx - 30, my + 40, 10, 8, 20, 160, 3, "rgba(255,255,255,0.2)"); p.arc(fcx + 26, my + 54, 10, 8, 20, 160, 3, "rgba(255,255,255,0.2)");
+  }
   boca();
   if (r.bigote) { shape([[fcx, my - 22], [fcx - 46, my - 12], [fcx - 54, my - 26], [fcx - 20, my - 36]], r.pelo ?? INK, 0); shape([[fcx, my - 22], [fcx + 46, my - 12], [fcx + 54, my - 26], [fcx + 20, my - 36]], r.pelo ?? INK, 0); }
   if (sudor) { shape([[fcx + headR * 0.78, hcy - 44], [fcx + headR * 0.7, hcy - 10], [fcx + headR * 0.86, hcy - 8]], "#7fd0ff", 4); }
@@ -221,7 +288,7 @@ export const muneco = (p: Pen, r: Ropa, o: MunecoOpts = {}) => {
   const cs = r.colorSombrero ?? "#2a2430";
   const top = hcy - headR * 0.94;
   if (espaldas && r.sombrero !== "gorro") {
-    const col = r.sombrero === "cresta" ? mix(r.pelo ?? "#2b1d1a", "#ffffff", 0.15) : r.pelo ?? "#2b1d1a";
+    const col = tela ? mix(tela, "#000000", 0.08) : r.sombrero === "cresta" ? mix(r.pelo ?? "#2b1d1a", "#ffffff", 0.15) : r.pelo ?? "#2b1d1a";
     p.clip(head, () => { g.fillStyle = col; g.beginPath(); g.ellipse(hcx, hcy - headR * 0.25, headR * 1.05, headR * 0.95, 0, 0, Math.PI * 2); g.fill();
       g.strokeStyle = "rgba(255,255,255,0.18)"; g.lineWidth = 4; for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(hcx + k * 24, hcy - headR * 0.8); g.quadraticCurveTo(hcx + k * 30, hcy, hcx + k * 26, hcy + headR * 0.5); g.stroke(); } });
     p.poly(head, null, OL + 2);
@@ -276,10 +343,32 @@ export const muneco = (p: Pen, r: Ropa, o: MunecoOpts = {}) => {
       shape([[hcx - headR, top + 40], [hcx + headR, top + 40], [hcx + headR, top + 66], [hcx - headR, top + 66]], mix(cs, "#ffffff", 0.25), 7); p.dot(hcx, top - 34, 18, "#fff4e0"); break;
     default: break;
   }
+  if (tela && !espaldas) {
+    p.clip(head, () => { g.fillStyle = tela; g.beginPath(); g.ellipse(hcx, hcy - headR * 0.62, headR * 1.1, headR * 0.5, 0, Math.PI, Math.PI * 2); g.lineTo(hcx + headR * 1.1, hcy - headR * 0.4); g.lineTo(hcx - headR * 1.1, hcy - headR * 0.4); g.fill(); });
+    shape([[hcx - headR * 1.02, hcy - headR * 0.42], [hcx - headR * 0.9, hcy - headR * 0.9], [hcx, hcy - headR * 1.12], [hcx + headR * 0.9, hcy - headR * 0.9], [hcx + headR * 1.02, hcy - headR * 0.42], [hcx + headR * 0.86, hcy - headR * 0.3], [hcx, hcy - headR * 0.5], [hcx - headR * 0.86, hcy - headR * 0.3]], tela, 7);
+    // caída a los lados de la cara
+    shape([[hcx - headR * 1.02, hcy - headR * 0.42], [hcx - headR * 0.86, hcy - headR * 0.3], [hcx - headR * 0.98, hcy + headR * 0.4], [hcx - headR * 1.2, hcy + headR * 0.5]], tela, 6);
+    shape([[hcx + headR * 1.02, hcy - headR * 0.42], [hcx + headR * 0.86, hcy - headR * 0.3], [hcx + headR * 0.98, hcy + headR * 0.4], [hcx + headR * 1.2, hcy + headR * 0.5]], tela, 6);
+    if (r.panuelo) { p.arc(hcx, hcy - headR * 0.5, headR * 1.0, headR * 0.28, 190, 350, 12, "#3a2414"); }
+    if (r.velo) { g.strokeStyle = "rgba(255,255,255,0.35)"; g.lineWidth = 5; g.beginPath(); g.ellipse(hcx, hcy - headR * 0.52, headR * 0.92, headR * 0.3, 0, Math.PI * 1.08, Math.PI * 1.92); g.stroke(); }
+  }
+  if (r.laurel) {
+    for (let k = 0; k < 9; k++) for (const lado of [-1, 1]) { const a = Math.PI * (1.5 + lado * (0.12 + k * 0.08)); const x = hcx + Math.cos(a) * headR * 0.98, y = hcy - 20 + Math.sin(a) * headR * 0.72;
+      g.save(); g.translate(x, y); g.rotate(a + Math.PI / 2 + lado * 0.6); shape(elp(0, 0, 18, 8, 14), "#d9b13a", 3); g.restore(); }
+  }
+  if (r.halo) {
+    const hg = g.createRadialGradient(hcx, hcy - headR * 1.15, 10, hcx, hcy - headR * 1.15, 140); hg.addColorStop(0, "rgba(255,240,170,0.55)"); hg.addColorStop(1, "rgba(255,240,170,0)");
+    g.fillStyle = hg; g.fillRect(hcx - 150, hcy - headR * 1.15 - 150, 300, 300);
+    g.lineWidth = 10; g.strokeStyle = "#f5d76a"; g.beginPath(); g.ellipse(hcx, hcy - headR * 1.18, headR * 0.72, 22, 0, 0, two); g.stroke();
+    g.lineWidth = 3; g.strokeStyle = "#fff6c8"; g.stroke();
+  }
   if (r.auriculares) {
     p.arc(hcx, hcy - 10, headR * 1.04, headR * 1.0, 190, 350, 16);
     shape([[hcx - headR - 16, hcy - 30], [hcx - headR + 12, hcy - 30], [hcx - headR + 12, hcy + 34], [hcx - headR - 16, hcy + 34]], "#3a3a48", 7);
     shape([[hcx + headR - 12, hcy - 30], [hcx + headR + 16, hcy - 30], [hcx + headR + 16, hcy + 34], [hcx + headR - 12, hcy + 34]], "#3a3a48", 7);
   }
+  if (r.cayado) { const b = brazo(1), [mx2, my2] = b.mano;
+    stroke([[mx2 + 4, my2 + 10], [mx2 + 8, sole - 10]], 12, "#6b4426"); stroke([[mx2 + 4, my2 + 10], [mx2 + 2, my2 - 150]], 12, "#6b4426");
+    p.arc(mx2 + 36, my2 - 150, 34, 34, 180, 360, 12, "#6b4426"); stroke([[mx2 + 70, my2 - 150], [mx2 + 70, my2 - 128]], 12, "#6b4426"); }
   pintaBrazo(1);
 };

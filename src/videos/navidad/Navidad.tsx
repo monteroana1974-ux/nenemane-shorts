@@ -1,0 +1,339 @@
+// Especial de Navidad · «Cristo Redentor» (NeNeMaNé). Parte 1: del anuncio del Mesías al «Gloria».
+// Mismo motor que la serie: fondos pintados (Nano Banana) en relieve con su mapa de profundidad, personajes de la serie
+// con ropa de época, una toma ≈ cada 2 s, cada toma un acercamiento continuo y corte directo, subtítulos de una palabra.
+// Voz de Martín (ES) + «Cristo Redentor»: el golpe fuerte de la canción cae en «nació Jesús».
+import React, { useMemo } from "react";
+import * as THREE from "three";
+import { AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame, getInputProps, delayRender, continueRender, interpolate } from "remotion";
+import { ThreeCanvas } from "@remotion/three";
+import { useThree } from "@react-three/fiber";
+import "@fontsource/montserrat/900.css";
+import { Pen } from "../../motor3d/toon";
+import { Pool, Actor, Fx, Stage, tier, light2D, blob } from "../../motor3d/troop";
+import { TONE, CHAR } from "../../motor3d/shade";
+import { NOINK } from "../../motor3d/ink";
+import { IH, PH, Prof, cargaProf, mundo, profEn, mallaRelieve, camEncuadre, Encuadre } from "../../motor25d/relieve";
+import { rotulo } from "../../motor25d/props";
+import { muneco, Ropa, MunecoOpts, Gesto } from "../../motor25d/muneco";
+import { burro, oveja, bebe, hoguera, pergamino, dormido, resplandor } from "../../motor25d/belen";
+import { W, TINTA } from "../../motor2d/base";
+import { MARIA, JOSE, GABRIEL, ANGEL, AUGUSTO, PASTOR, GENTE } from "./elenco";
+import TL_ES from "../../../datos/navidad_es.json";
+
+type TLt = typeof TL_ES;
+const idioma = () => ((getInputProps() as { lang?: string }).lang === "en" ? "en" : "es");
+const TL: TLt = TL_ES;
+const FPS = 30, BPM = TL.bpm, BEAT = FPS * 60 / BPM;
+const hh = (i: number, s = 0) => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
+const sm = (x: number) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
+
+// ---------------- luz de cada fondo ----------------
+type Luz = { lit: [number, number, number]; shade: [number, number, number]; lift: [number, number, number]; tint: [number, number, number]; side: [number, number, number]; cs: number; sol: [number, number, number] };
+const CALIDA: Luz = { lit: [1.3, 1.08, 0.82], shade: [0.34, 0.26, 0.24], lift: [0.08, 0.06, 0.05], tint: [1.0, 0.92, 0.8], side: [0.95, 0.85, 0.8], cs: 0.86, sol: [-0.4, 0.7, 0.6] };
+const DIA: Luz = { lit: [1.3, 1.15, 0.95], shade: [0.42, 0.36, 0.34], lift: [0.1, 0.08, 0.07], tint: [1.0, 0.95, 0.86], side: [0.9, 0.88, 0.9], cs: 0.88, sol: [0.3, 0.8, 0.5] };
+const NOCHE: Luz = { lit: [1.05, 1.0, 1.15], shade: [0.16, 0.16, 0.3], lift: [0.04, 0.04, 0.09], tint: [0.9, 0.9, 1.02], side: [1.0, 0.85, 0.65], cs: 0.8, sol: [0, 0.85, 0.5] };
+const ATARDECER: Luz = { lit: [1.35, 1.0, 0.85], shade: [0.3, 0.2, 0.3], lift: [0.08, 0.05, 0.08], tint: [1.02, 0.88, 0.84], side: [1.0, 0.8, 0.7], cs: 0.84, sol: [0.6, 0.5, 0.5] };
+const LUCES: Record<string, Luz> = {
+  nazaret_casa: CALIDA, nazaret_sueno: CALIDA, establo: CALIDA, establo_puertas: CALIDA,
+  nazaret_calle: DIA, nazaret_taller: DIA, roma: DIA, roma2: DIA,
+  camino: ATARDECER, camino2: ATARDECER, camino3: ATARDECER, camino4: ATARDECER,
+  belen: NOCHE, belen2: NOCHE, cielo: NOCHE, cielo2: NOCHE,
+};
+
+// ---------------- piezas ----------------
+type Ctx = { f: number; u: number; prof: Prof };
+type Persona = { t: "p"; key: string; r: Ropa; px: number; py: number; alto: number; m: MunecoOpts; i: number; dOv?: number; vuela?: boolean; espejo?: boolean };
+type Obj = { t: "o"; key: string; cw: number; ch: number; draw: (p: Pen) => void; px: number; py: number; wpx: number; hpx: number; dOv?: number; soft?: boolean };
+type Pieza = Persona | Obj;
+type Toma = { a: number; fondo: string; A: Encuadre; B: Encuadre; piezas: (c: Ctx) => Pieza[]; filtro?: string };
+const T = (a: number, fondo: string, A: Encuadre, B: Encuadre, piezas: (c: Ctx) => Pieza[] = () => [], filtro?: string): Toma => ({ a, fondo, A, B, piezas, filtro });
+
+/** persona de pie en (px, py) del suelo; su altura se ajusta a la profundidad del punto */
+const M = (c: Ctx, key: string, r: Ropa, px: number, py: number, base: number, m: MunecoOpts, i = 0, extra: Partial<Persona> = {}): Persona => {
+  const d = extra.dOv ?? profEn(c.prof, Math.max(10, Math.min(1428, px)), Math.max(10, Math.min(2566, py)));
+  return { t: "p", key, r, px, py, alto: base * (0.62 + 1.25 * d) / 0.679, m, i, ...extra };
+};
+const O = (key: string, cw: number, ch: number, draw: (p: Pen) => void, px: number, py: number, wpx: number, hpx: number, dOv?: number, soft = false): Obj => ({ t: "o", key, cw, ch, draw, px, py, wpx, hpx, dOv, soft });
+/** objeto apoyado en el suelo en (px, py): se coloca por su centro a la profundidad de ese punto */
+const OS = (c: Ctx, key: string, cw: number, ch: number, draw: (p: Pen) => void, px: number, py: number, wpx: number, pie = 0.95) => {
+  const hpx = wpx * ch / cw, d = profEn(c.prof, Math.max(10, Math.min(1428, px)), Math.max(10, Math.min(2566, py)));
+  return O(key, cw, ch, draw, px, py - hpx * (pie - 0.5), wpx, hpx, d);
+};
+const fase = (c: Ctx, k = 1, off = 0) => ((c.f / (2 * BEAT)) * k + off) % 1;
+const paso = (c: Ctx, vel = 1.1, off = 0) => ((c.f / FPS) * vel + off) % 1;
+const aparece = (c: Ctx, f0: number, dur = 10) => sm((c.f - f0) / dur);
+const brillo = (c: Ctx, key: string, px: number, py: number, w: number, d: number, fuerza = 1) => O(`${key}|${Math.floor(c.f / 2)}`, 800, 800, resplandor(c.f / FPS, fuerza), px, py, w, w, d, true);
+const pop = (c: Ctx, f0: number) => sm((c.f - f0) / 6);
+const rot = (c: Ctx, key: string, txt: string, col: string, f0: number, px: number, py: number, w: number, d: number) =>
+  c.f >= f0 ? [O(key, txt.length <= 1 ? 256 : 512, 256, rotulo(txt, col), px, py, w * pop(c, f0), w * (txt.length <= 1 ? 1 : 0.5) * pop(c, f0), d)] : [];
+
+// reparto en escena
+const maria = (c: Ctx, px: number, py: number, m: MunecoOpts, base = 300, extra: Partial<Persona> = {}) => M(c, "maria", MARIA, px, py, base, { parpadeo: 0, ...m }, 1, extra);
+const jose = (c: Ctx, px: number, py: number, m: MunecoOpts, base = 320, extra: Partial<Persona> = {}) => M(c, "jose", JOSE, px, py, base, m, 2, extra);
+const gabriel = (c: Ctx, px: number, py: number, m: MunecoOpts, f0: number, base = 330, extra: Partial<Persona> = {}) => {
+  const k = aparece(c, f0, 12);
+  return k <= 0.02 ? [] : [brillo(c, "brG", px, py - base * 0.55, base * 2.6 * k, (extra.dOv ?? profEn(c.prof, px, py)) - 0.01, 0.8 * k),
+    M(c, "gabriel", GABRIEL, px, py, base * (0.6 + 0.4 * k), { fase: fase(c, 0.5), ...m }, 3, extra)];
+};
+const burroP = (c: Ctx, px: number, py: number, w: number, anda: boolean, vel = 1.1) => OS(c, `burro|${anda ? Math.floor(c.f / 2) : 0}`, 700, 620, burro(anda ? paso(c, vel) : 0.1, anda), px, py, w, 0.96);
+const ovejaP = (c: Ctx, i: number, px: number, py: number, w: number) => OS(c, `oveja${i}|${Math.floor(c.f / 4) % 8}`, 480, 380, oveja(((c.f / 4) % 8) / 8 * 0.2, i % 3 === 1, i % 2 ? -1 : 1), px, py, w, 0.94);
+const nino = (c: Ctx, px: number, py: number, w: number, d?: number) => O(`bebe|${Math.floor(c.f / 3)}`, 360, 220, bebe(c.f / FPS), px, py, w, w * 220 / 360, d ?? profEn(c.prof, px, py + 120) + 0.04);
+const fuego = (c: Ctx, px: number, py: number, w: number) => OS(c, `fuego|${Math.floor(c.f / 2)}`, 300, 300, hoguera(c.f / FPS), px, py, w, 0.88);
+const gente = (c: Ctx, n: number, sitios: [number, number][], base = 290, m: (i: number) => MunecoOpts = () => ({})) =>
+  Array.from({ length: n }, (_, i) => { const [x, y] = sitios[i % sitios.length]; return M(c, `g${i}`, GENTE(i), x, y, base, { gesto: "normal", giro: (hh(i, 3) - 0.5) * 1.4, mira: (hh(i, 4) - 0.5) * 2, espaldas: hh(i, 5) < 0.25, ...m(i) }, 10 + i); });
+// el Mesías esperado: villanos mirando al horizonte
+const SITIOS_CALLE: [number, number][] = [[380, 2060], [640, 2140], [930, 2080], [1180, 2180], [520, 2330], [860, 2360]];
+// el coro de ángeles en el cielo
+const coro = (c: Ctx, f0: number, n = 12) => Array.from({ length: n }, (_, i) => {
+  const k = aparece(c, f0 + i * 4, 10); if (k <= 0.02) return null;
+  const col = i % 4, fila = Math.floor(i / 4), x = 260 + col * 300 + (fila % 2) * 150 + Math.sin(c.f / 30 + i) * 14, y = 640 + fila * 260 + Math.sin(c.f / 22 + i * 2) * 16;
+  return M(c, `angel${i}`, ANGEL(i), x, y, 200 * (0.7 + 0.3 * k), { gesto: i % 3 ? "risa" : "ojosCerrados", pose: i % 2 ? "brazosArriba" : "brazosAbiertos", fase: fase(c, 0.5, i * 0.17), giro: (hh(i, 7) - 0.5) }, 30 + i, { dOv: 0.08 + (i % 3) * 0.02, vuela: true });
+}).filter(Boolean) as Persona[];
+const pastores = (c: Ctx, m: (i: number) => MunecoOpts, base = 300) => [
+  M(c, "pastor0", PASTOR(0), 470, 2180, base, m(0), 20), M(c, "pastor1", PASTOR(1), 820, 2290, base * 0.92, m(1), 21), M(c, "pastor2", PASTOR(2), 1120, 2170, base, m(2), 22)];
+const rebano = (c: Ctx) => [ovejaP(c, 0, 250, 2380, 230), ovejaP(c, 1, 1250, 2420, 240), ovejaP(c, 2, 620, 2480, 250), ovejaP(c, 3, 1000, 2500, 230)];
+
+// ---------------- guion visual ----------------
+// las frases y sus cuadros están en datos/navidad_es.json; los cortes caen justo antes de la palabra
+const BEBE_EST: [number, number] = [880, 1385];
+const TOMAS: Toma[] = [
+  // ¿Por qué el niño más esperado de la historia nació en un establo, lejos de su casa?
+  T(0, "establo", { x: 720, y: 1500, z: 1.0 }, { x: 860, y: 1420, z: 1.5 }, (c) => [nino(c, ...BEBE_EST, 270)]),
+  T(73, "establo", { x: 880, y: 1380, z: 2.3 }, { x: 880, y: 1370, z: 3.0 }, (c) => [nino(c, ...BEBE_EST, 270)]),
+  T(107, "nazaret_calle", { x: 720, y: 1250, z: 1.15 }, { x: 760, y: 1200, z: 1.45 }),
+  // Hace más de dos mil años, todo un pueblo esperaba al Mesías, el rey que vendría a liberarlos.
+  T(154, "nazaret_calle", { x: 720, y: 1500, z: 1.0 }, { x: 760, y: 1560, z: 1.25 }, (c) => gente(c, 6, SITIOS_CALLE, 290, (i) => ({ gesto: i % 2 ? "duda" : "normal", espaldas: i % 3 === 0 }))),
+  T(225, "nazaret_calle", { x: 700, y: 1700, z: 1.8 }, { x: 700, y: 1690, z: 2.3 }, (c) => gente(c, 6, SITIOS_CALLE, 290, (i) => ({ gesto: i % 2 ? "sonrisa" : "ojosCerrados", pose: "manosJuntas", espaldas: false, giro: 0 }))),
+  T(269, "cielo", { x: 720, y: 900, z: 1.3 }, { x: 720, y: 640, z: 2.1 }),
+  // En Nazaret vivía una joven llamada María.
+  T(327, "nazaret_calle", { x: 720, y: 1550, z: 1.25 }, { x: 760, y: 1640, z: 1.7 }, (c) => [maria(c, 560 + c.u * 140, 2120, { gesto: "sonrisa", pose: "anda", fase: paso(c, 1) })]),
+  T(387, "nazaret_calle", { x: 700, y: 1760, z: 2.7 }, { x: 700, y: 1760, z: 3.2 }, (c) => [maria(c, 700, 2120, { gesto: "sonrisa", mira: 0.5 })]),
+  // Un día, el ángel Gabriel se le apareció: «No temas, María.
+  T(406, "nazaret_casa", { x: 720, y: 1700, z: 1.15 }, { x: 760, y: 1720, z: 1.45 }, (c) => [maria(c, 470, 2080, { gesto: c.f > 455 ? "sorpresa" : "normal", pose: "manosJuntas", mira: 1 }), ...gabriel(c, 1030, 2000, { gesto: "sonrisa", pose: "brazosAbiertos" }, 437)]),
+  T(487, "nazaret_casa", { x: 1020, y: 1600, z: 2.4 }, { x: 1020, y: 1590, z: 2.9 }, (c) => [...gabriel(c, 1030, 2000, { gesto: "sonrisa", pose: "brazosAbiertos" }, 0)]),
+  // Darás a luz un hijo y le pondrás por nombre Jesús.
+  T(522, "nazaret_casa", { x: 480, y: 1680, z: 2.6 }, { x: 480, y: 1670, z: 3.1 }, (c) => [maria(c, 470, 2080, { gesto: "sorpresa", pose: "manosJuntas", mira: 1, rubor: true })]),
+  T(574, "nazaret_casa", { x: 1020, y: 1600, z: 2.7 }, { x: 1020, y: 1590, z: 3.2 }, (c) => [...gabriel(c, 1030, 2000, { gesto: "sonrisa", pose: "brazosAbiertos" }, 0)]),
+  // Será grande, y su reino no tendrá fin».
+  T(619, "cielo2", { x: 720, y: 1000, z: 1.25 }, { x: 760, y: 640, z: 2.0 }),
+  // María preguntó: «¿Cómo será eso?».
+  T(708, "nazaret_casa", { x: 480, y: 1690, z: 2.8 }, { x: 480, y: 1680, z: 3.3 }, (c) => [maria(c, 470, 2080, { gesto: "duda", pose: "manosJuntas", mira: 1, inclina: -8 }), ...rot(c, "preg", "?", "#ffe14d", 734, 640, 1560, 150, 0.34)]),
+  // Y el ángel le contestó: «La fuerza del Altísimo te cubrirá con su sombra; por eso el Santo que va a nacer será llamado Hijo de Dios.
+  T(778, "nazaret_casa", { x: 740, y: 1720, z: 1.2 }, { x: 760, y: 1700, z: 1.5 }, (c) => [maria(c, 470, 2080, { gesto: "normal", pose: "manosJuntas", mira: 1 }), ...gabriel(c, 1030, 2000, { gesto: "sonrisa", pose: "brazosAbiertos" }, 0)]),
+  T(825, "nazaret_casa", { x: 480, y: 1660, z: 2.2 }, { x: 480, y: 1650, z: 2.9 }, (c) => [brillo(c, "brM", 470, 1650, 900 * (0.5 + 0.5 * aparece(c, 830, 40)), 0.33, 0.7), maria(c, 470, 2080, { gesto: "ojosCerrados", pose: "manosJuntas" })]),
+  T(910, "nazaret_casa", { x: 1020, y: 1600, z: 2.5 }, { x: 1020, y: 1590, z: 3.0 }, (c) => [...gabriel(c, 1030, 2000, { gesto: "sonrisa", pose: "brazosAbiertos" }, 0)]),
+  T(978, "establo", { x: 860, y: 1450, z: 1.5 }, { x: 880, y: 1380, z: 2.3 }),
+  // Porque para Dios nada hay imposible».
+  T(1036, "nazaret_casa", { x: 1020, y: 1620, z: 2.2 }, { x: 1020, y: 1600, z: 3.0 }, (c) => [...gabriel(c, 1030, 2000, { gesto: "risa", pose: "brazosAbiertos" }, 0)]),
+  // Y María respondió: «Adelante».
+  T(1118, "nazaret_casa", { x: 480, y: 1700, z: 2.2 }, { x: 480, y: 1680, z: 3.4 }, (c) => [brillo(c, "brM2", 470, 1650, 700, 0.33, 0.5), maria(c, 470, 2080, { gesto: c.f > 1146 ? "sonrisa" : "normal", pose: "manosJuntas", rubor: c.f > 1146 })]),
+  // Estaba prometida con José, un carpintero.
+  T(1183, "nazaret_taller", { x: 900, y: 1700, z: 1.3 }, { x: 960, y: 1720, z: 1.7 }, (c) => [jose(c, 1000, 2060, { gesto: "normal", pose: "sostiene", mira: 1 })]),
+  T(1232, "nazaret_taller", { x: 1000, y: 1700, z: 2.6 }, { x: 1000, y: 1690, z: 3.1 }, (c) => [jose(c, 1000, 2060, { gesto: "sonrisa", pose: "sostiene" })]),
+  // Él no entendía nada… hasta que en sueños un ángel le dijo: «No tengas miedo».
+  T(1262, "nazaret_taller", { x: 1000, y: 1690, z: 2.8 }, { x: 1000, y: 1680, z: 3.4 }, (c) => [jose(c, 1000, 2060, { gesto: "duda", pose: "manosCabeza", sudor: true })]),
+  T(1308, "nazaret_sueno", { x: 560, y: 1450, z: 1.4 }, { x: 560, y: 1460, z: 1.9 }, (c) => [O(`dorm|${Math.floor(c.f / 3)}`, 900, 420, dormido(c.f / FPS), 520, 1440, 760, 355, profEn(c.prof, 520, 1520) + 0.02)]),
+  T(1339, "nazaret_sueno", { x: 760, y: 1600, z: 1.15 }, { x: 780, y: 1600, z: 1.4 }, (c) => [O(`dorm|${Math.floor(c.f / 3)}`, 900, 420, dormido(c.f / FPS), 520, 1440, 760, 355, profEn(c.prof, 520, 1520) + 0.02), ...gabriel(c, 1060, 1900, { gesto: "sonrisa", pose: "brazosAbiertos" }, 1345)]),
+  T(1379, "nazaret_sueno", { x: 1060, y: 1520, z: 2.5 }, { x: 1060, y: 1510, z: 3.0 }, (c) => [...gabriel(c, 1060, 1900, { gesto: "sonrisa", pose: "brazosAbiertos" }, 0)]),
+  // Pero había un problema: los profetas habían anunciado que el Mesías nacería en Belén, la ciudad del rey David.
+  T(1415, "nazaret_calle", { x: 700, y: 1700, z: 1.6 }, { x: 700, y: 1720, z: 2.0 }, (c) => [maria(c, 600, 2140, { gesto: "duda", mira: 1 }), jose(c, 820, 2150, { gesto: "duda", mira: -1, pose: "brazosCruzados" })]),
+  T(1461, "nazaret_sueno", { x: 720, y: 1700, z: 1.5 }, { x: 720, y: 1700, z: 2.0 }, (c) => [O("perg", 520, 360, pergamino(9), 720, 1720, 620, 430, profEn(c.prof, 720, 1900))]),
+  T(1528, "camino", { x: 1000, y: 1100, z: 1.6 }, { x: 1000, y: 980, z: 2.6 }),
+  // Y ellos vivían muy lejos, en Nazaret.
+  T(1607, "camino2", { x: 1000, y: 1000, z: 2.6 }, { x: 720, y: 1350, z: 1.0 }),
+  // Fíjate: en Roma, el emperador Augusto se empeñó en hacer un censo, y cada uno tenía que inscribirse en su ciudad.
+  T(1685, "roma", { x: 720, y: 1350, z: 1.0 }, { x: 900, y: 1200, z: 1.4 }, (c) => [M(c, "augusto", AUGUSTO, 820, 2050, 330, { gesto: "chulo" }, 5)]),
+  T(1719, "roma", { x: 820, y: 1660, z: 2.4 }, { x: 820, y: 1650, z: 2.9 }, (c) => [M(c, "augusto", AUGUSTO, 820, 2050, 330, { gesto: "chulo" }, 5)]),
+  T(1753, "roma", { x: 960, y: 1720, z: 1.8 }, { x: 980, y: 1720, z: 2.2 }, (c) => [M(c, "augusto", AUGUSTO, 820, 2050, 330, { gesto: "dientes", pose: "senala" }, 5), O(`perg2|${Math.floor(c.u * 9)}`, 520, 360, pergamino(Math.floor(c.u * 9) + 1), 1230, 1700, 420, 290, profEn(c.prof, 1230, 1760))]),
+  T(1796, "roma2", { x: 720, y: 1700, z: 1.1 }, { x: 760, y: 1760, z: 1.4 }, (c) => gente(c, 6, [[300, 2100], [520, 2160], [760, 2200], [980, 2240], [430, 2420], [700, 2460]], 300, (i) => ({ gesto: (["duda", "enfado", "normal"] as Gesto[])[i % 3], pose: "anda", fase: paso(c, 1, i * 0.3), espaldas: true }))),
+  // Y José era de la familia de David.
+  T(1882, "nazaret_calle", { x: 720, y: 1560, z: 2.2 }, { x: 720, y: 1550, z: 2.7 }, (c) => [jose(c, 720, 2100, { gesto: "chulo" }), ...rot(c, "corona", "♛", "#ffd23f", 1925, 720, 1430, 160, 0.4)]),
+  // Así que tuvieron que ponerse en camino… hacia Belén.
+  T(1945, "camino4", { x: 720, y: 1800, z: 1.4 }, { x: 760, y: 1700, z: 1.8 }, (c) => [burroP(c, 520 + c.u * 160, 2260, 560, true), jose(c, 800 + c.u * 160, 2220, { gesto: "normal", pose: "anda", fase: paso(c), espaldas: true }), maria(c, 420 + c.u * 160, 2280, { gesto: "normal", pose: "anda", fase: paso(c, 1.1, 0.4), espaldas: true })]),
+  T(1989, "camino3", { x: 720, y: 1300, z: 1.0 }, { x: 740, y: 1240, z: 1.25 }, (c) => [burroP(c, 640 + c.u * 40, 1560, 110, true), jose(c, 720 + c.u * 40, 1560, { pose: "anda", fase: paso(c), espaldas: true }, 90), maria(c, 610 + c.u * 40, 1570, { pose: "anda", fase: paso(c, 1.1, 0.4), espaldas: true }, 85)]),
+  T(2011, "camino2", { x: 960, y: 1150, z: 1.6 }, { x: 980, y: 1000, z: 2.6 }),
+  // Al llegar, Belén estaba llena.
+  T(2036, "belen2", { x: 720, y: 1650, z: 1.0 }, { x: 740, y: 1700, z: 1.25 }, (c) => gente(c, 9, [[300, 1900], [560, 1860], [880, 1840], [1150, 1900], [420, 2150], [740, 2120], [1050, 2160], [250, 2400], [1250, 2380]], 300, (i) => ({ pose: i % 2 ? "anda" : "quieto", fase: paso(c, 1, i * 0.2), gesto: (["normal", "duda", "enfado"] as Gesto[])[i % 3] }))),
+  // Llamaron a una puerta. Y a otra. Y a otra.
+  T(2098, "belen", { x: 420, y: 1500, z: 2.0 }, { x: 420, y: 1490, z: 2.4 }, (c) => [jose(c, 520, 1760, { gesto: "normal", pose: "llama", fase: fase(c, 2) }, 300, { espejo: true }), ...rot(c, "toc", "¡TOC TOC!", "#ffe14d", 2110, 380, 1250, 380, 0.3)]),
+  T(2136, "belen2", { x: 400, y: 1450, z: 2.2 }, { x: 400, y: 1440, z: 2.6 }, (c) => [M(c, "posadero", GENTE(1), 300, 1640, 280, { gesto: "triste", inclina: Math.sin(c.f / 3) * 10 }, 7), jose(c, 520, 1700, { gesto: "duda", mira: -1 }, 300, { espejo: true })]),
+  T(2161, "belen", { x: 330, y: 1480, z: 2.6 }, { x: 330, y: 1470, z: 3.0 }, (c) => [M(c, "posadera", GENTE(2), 250, 1700, 270, { gesto: "enfado", inclina: Math.sin(c.f / 3) * 10 }, 8), jose(c, 470, 1760, { gesto: "triste", mira: -1 }, 300, { espejo: true })]),
+  // No había sitio para ellos en la posada.
+  T(2187, "belen2", { x: 720, y: 1650, z: 1.3 }, { x: 740, y: 1680, z: 1.65 }, (c) => [burroP(c, 520, 2060, 540, false), maria(c, 760, 2030, { gesto: "triste" }), jose(c, 930, 2010, { gesto: "triste", mira: -1 })]),
+  // Y aquella noche, en un establo, nació Jesús.
+  T(2255, "establo_puertas", { x: 1000, y: 1520, z: 1.4 }, { x: 960, y: 1540, z: 1.75 }, (c) => [burroP(c, 1240 - c.u * 160, 1730, 460, true), maria(c, 1060 - c.u * 160, 1740, { gesto: "normal", pose: "anda", fase: paso(c, 1.1, 0.4), giro: -0.6 }), jose(c, 1150 - c.u * 160, 1760, { gesto: "sonrisa", pose: "anda", fase: paso(c), giro: -0.6 })]),
+  T(2326, "establo", { x: 880, y: 1460, z: 1.5 }, { x: 880, y: 1400, z: 2.7 }, (c) => [nino(c, ...BEBE_EST, 270), maria(c, 590, 1640, { gesto: "sonrisa", pose: "manosJuntas", mira: 1, rubor: true }, 290), jose(c, 1170, 1650, { gesto: "sonrisa", mira: -1 }, 310), burroP(c, 300, 1560, 300, false)]),
+  // María lo envolvió en pañales y lo acostó en un pesebre.
+  T(2354, "establo", { x: 620, y: 1360, z: 2.6 }, { x: 640, y: 1350, z: 3.1 }, (c) => [nino(c, ...BEBE_EST, 270), maria(c, 590, 1640, { gesto: "ojosCerrados", pose: "manosJuntas", rubor: true }, 290)]),
+  T(2403, "establo", { x: 880, y: 1330, z: 3.0 }, { x: 880, y: 1325, z: 3.8 }, (c) => [nino(c, ...BEBE_EST, 270)]),
+  // En el campo, unos pastores velaban su rebaño.
+  T(2451, "cielo", { x: 720, y: 2050, z: 1.6 }, { x: 740, y: 2080, z: 1.9 }, (c) => [fuego(c, 760, 2330, 200), ...pastores(c, (i) => ({ gesto: i === 1 ? "ojosCerrados" : "normal", giro: [0.6, 0, -0.6][i] })), ...rebano(c)], "brightness(0.5) saturate(0.8) hue-rotate(-10deg)"),
+  T(2497, "cielo", { x: 780, y: 1950, z: 1.7 }, { x: 780, y: 1950, z: 2.0 }, (c) => [fuego(c, 760, 2330, 200), ...pastores(c, (i) => ({ gesto: i === 1 ? "ojosCerrados" : "normal", giro: [0.6, 0, -0.6][i] }))], "brightness(0.55) saturate(0.8)"),
+  // De repente, un ángel se les presentó, y se llenaron de miedo.
+  T(2537, "cielo", { x: 720, y: 1550, z: 1.05 }, { x: 720, y: 1500, z: 1.3 }, (c) => [...gabriel(c, 720, 1500, { gesto: "sonrisa", pose: "brazosAbiertos" }, 2556, 360, { dOv: 0.25, vuela: true }), fuego(c, 760, 2330, 200), ...pastores(c, () => ({ gesto: c.f > 2575 ? "susto" : "normal", mira: 0 })), ...rebano(c)]),
+  T(2600, "cielo", { x: 780, y: 1900, z: 1.7 }, { x: 780, y: 1890, z: 2.1 }, (c) => [fuego(c, 760, 2330, 200), ...pastores(c, (i) => ({ gesto: i === 1 ? "grito" : "susto", pose: i === 1 ? "manosCabeza" : "quieto", sudor: true }))]),
+  // Pero el ángel les dijo: «No temáis: hoy, en la ciudad de David, os ha nacido un Salvador».
+  T(2654, "cielo", { x: 720, y: 1250, z: 2.0 }, { x: 720, y: 1240, z: 2.5 }, (c) => [...gabriel(c, 720, 1500, { gesto: "sonrisa", pose: "brazosAbiertos" }, 0, 360, { dOv: 0.25, vuela: true })]),
+  T(2732, "establo", { x: 880, y: 1340, z: 2.6 }, { x: 880, y: 1330, z: 3.3 }, (c) => [nino(c, ...BEBE_EST, 270)]),
+  // Y de pronto, el cielo se llenó de ángeles que cantaban: «Gloria a Dios en el cielo, y en la tierra paz a los hombres de buena voluntad».
+  T(2839, "cielo2", { x: 720, y: 1500, z: 1.0 }, { x: 720, y: 1350, z: 1.2 }, (c) => [...coro(c, 2846), ...pastores(c, () => ({ gesto: "sorpresa", pose: "quieto", mira: 0 }), 280)]),
+  T(2946, "cielo2", { x: 720, y: 950, z: 1.7 }, { x: 720, y: 700, z: 2.3 }, (c) => [...coro(c, 0)]),
+  T(2987, "cielo2", { x: 720, y: 1700, z: 1.6 }, { x: 720, y: 1500, z: 1.15 }, (c) => [...coro(c, 0), ...pastores(c, (i) => ({ gesto: "risa", pose: i === 1 ? "brazosArriba" : "manosJuntas", fase: fase(c, 0.5, i * 0.3), rubor: true }), 280)]),
+  T(3042, "cielo2", { x: 720, y: 1300, z: 1.0 }, { x: 720, y: 900, z: 1.35 }, (c) => [...coro(c, 0)]),
+];
+export const TOTAL = TL.total;
+const CIERRE = TL.cierre;
+
+// ---------------- una toma en relieve ----------------
+const Escena: React.FC<{ toma: Toma; d: number }> = ({ toma, d }) => {
+  const f0 = useCurrentFrame(), f = f0 + toma.a, u = f0 / d;
+  const { camera, scene, gl, invalidate } = useThree();
+  const [prof, setProf] = React.useState<Prof | null>(null);
+  const [tex, setTex] = React.useState<THREE.Texture | null>(null);
+  const [h] = React.useState(() => delayRender("fondo " + toma.fondo));
+  React.useEffect(() => {
+    const tl = new Promise<THREE.Texture>((res) => new THREE.TextureLoader().load(staticFile(`fondos/${toma.fondo}.jpg`), (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; res(t); }));
+    Promise.all([tl, cargaProf(staticFile(`fondos/${toma.fondo}_prof.png`))]).then(([t, p]) => { setTex(t); setProf(p); requestAnimationFrame(() => continueRender(h)); });
+  }, [toma.fondo, h]);
+  const mesh = useMemo(() => (prof && tex ? mallaRelieve(prof, tex) : null), [prof, tex]);
+  const pool = useMemo(() => new Pool(), []), root = useMemo(() => new THREE.Group(), []);
+  const actors = useMemo(() => [] as Actor[], []), fxs = useMemo(() => [] as Fx[], []);
+  const luz = useMemo(() => { const g = new THREE.Group(); const s = new THREE.DirectionalLight("#ffffff", 2.4); s.position.set(-3, 6, 8); g.add(s, s.target, new THREE.HemisphereLight("#ffffff", "#806070", 0.4)); return g; }, []);
+  const cam = camera as THREE.PerspectiveCamera, c = camEncuadre(toma.A, toma.B, u, f);
+  cam.position.copy(c.pos); cam.lookAt(c.look); cam.fov = c.fov; cam.near = 0.05; cam.far = 200; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); cam.layers.enable(NOINK);
+  if (prof) { // que nunca se vea el negro de fuera del fondo: el suelo cercano «se encoge» al acercar la cámara; si el borde entra en cuadro, subimos/movemos la cámara lo justo
+    const bordes: [number, number][] = [[0.0005, 0.9995], [0.5, 0.9995], [0.9995, 0.9995], [0.0005, 0.0005], [0.5, 0.0005], [0.9995, 0.0005], [0.0005, 0.5], [0.9995, 0.5]];
+    for (let it = 0; it < 4; it++) {
+      let dy = 0, dx = 0; const th = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), asp = 1080 / 1920;
+      for (const [bx, by] of bordes) {
+        const wp = mundo(bx * 1438, by * 2576, prof).p, q = wp.clone().project(cam), zc = -wp.clone().applyMatrix4(cam.matrixWorldInverse).z, hgt = zc * th;
+        if (by > 0.9 && q.y > -1) dy = Math.max(dy, (q.y + 1) * hgt);          // borde de abajo visible → subir
+        if (by < 0.1 && q.y < 1) dy = Math.min(dy, (q.y - 1) * hgt);           // borde de arriba visible → bajar
+        if (bx < 0.1 && q.x > -1) dx = Math.max(dx, (q.x + 1) * hgt * asp);    // borde izquierdo visible → mover a la derecha
+        if (bx > 0.9 && q.x < 1) dx = Math.min(dx, (q.x - 1) * hgt * asp);     // borde derecho visible → mover a la izquierda
+      }
+      if (Math.abs(dy) < 1e-4 && Math.abs(dx) < 1e-4) break;
+      cam.position.y += dy * 1.02; cam.position.x += dx * 1.02; cam.updateMatrixWorld();
+    }
+  }
+  scene.background = new THREE.Color("#000");
+  const Lz = LUCES[toma.fondo] ?? DIA;
+  TONE.uLitCol.value.set(...Lz.lit); TONE.uShadeCol.value.set(...Lz.shade); TONE.uShadeLift.value.set(...Lz.lift);
+  CHAR.uCharTint.value.set(...Lz.tint); CHAR.uCharShade.value = Lz.cs; CHAR.uSideTint.value.set(...Lz.side);
+  if (prof) {
+    const sunDir = new THREE.Vector3(...Lz.sol).normalize(), right = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0); void light2D(sunDir, right);
+    const st: Stage = { places: [], fx: [] };
+    const ctx: Ctx = { f, u, prof };
+    for (const p of toma.piezas(ctx)) {
+      if (p.t === "p") {
+        const w = mundo(p.px, p.py, prof, p.dOv), s = (p.alto / IH) * PH * w.k / 1.68, dist = cam.position.distanceTo(w.p);
+        if (dist < 0.15) continue;
+        const [tw, th, tk] = tier(dist / s * 0.9 * (cam.fov / 50));
+        const mo: MunecoOpts = { parpadeo: (f + p.i * 23) % 80 < 3 ? 1 : 0, ...p.m };
+        const ro = p.r, esp = !!p.espejo;
+        st.places.push({ key: `${p.key}|${esp ? "e" : ""}${JSON.stringify(mo)}`, x: w.p.x, y: w.p.y, z: w.p.z, size: [tw, th, tk], scale: s,
+          draw: (pp) => { if (esp) { pp.g.save(); pp.g.translate(600, 0); pp.g.scale(-1, 1); } muneco(pp, ro, mo); if (esp) pp.g.restore(); } });
+        if (!p.vuela) blob(st, sunDir, w.p.x, w.p.y, w.p.z, s * 1.1, 1.0);
+      } else {
+        const w = mundo(p.px, p.py, prof, p.dOv), k = PH / IH * w.k;
+        st.fx.push({ key: p.key, cw: p.cw, ch: p.ch, draw: p.draw, x: w.p.x, y: w.p.y, z: w.p.z + 0.01, w: p.wpx * k, h: p.hpx * k, soft: p.soft });
+      }
+    }
+    st.places.sort((a, b) => a.z - b.z);
+    let ai = 0;
+    for (const p of st.places) {
+      while (actors.length <= ai) actors.push(new Actor(root));
+      const a = actors[ai++], [w, hh2, k] = p.size, s = p.scale ?? 1;
+      a.r = pool.req(p.key, w, hh2, k, p.draw); a.mesh.visible = true; a.mesh.position.set(p.x, p.y, p.z);
+      a.mesh.rotation.set(0, Math.atan2(cam.position.x - p.x, cam.position.z - p.z), 0); a.mesh.scale.set(s, s, s); a.mesh.renderOrder = 10 + ai;
+    }
+    for (let i = ai; i < actors.length; i++) actors[i].mesh.visible = false;
+    let fi = 0;
+    for (const p of st.fx) {
+      while (fxs.length <= fi) fxs.push(new Fx(root));
+      const e = fxs[fi++]; e.r = pool.req(p.key, p.cw, p.ch, 1, p.draw); e.use(!!p.soft); e.mesh.visible = true; e.mesh.position.set(p.x, p.y, p.z);
+      if (p.flat) e.mesh.rotation.set(-Math.PI / 2, 0, p.rot ?? 0); else e.mesh.rotation.set(0, 0, 0);
+      e.mesh.scale.set(p.w, p.h, 1);
+    }
+    for (let i = fi; i < fxs.length; i++) fxs[i].mesh.visible = false;
+    pool.flush(); for (let i = 0; i < ai; i++) actors[i].bind(); for (let i = 0; i < fi; i++) fxs[i].bind();
+  }
+  React.useEffect(() => { invalidate(); gl.render(scene, camera); });
+  return (<>{mesh && <primitive object={mesh} />}<primitive object={root} /><primitive object={luz} /></>);
+};
+
+// ---------------- textos ----------------
+const limpia = (s: string) => s.replace(/[.,:;«»…]+/g, "").replace(/^[¿¡]+/, "");
+const Palabra: React.FC<{ f: number }> = ({ f }) => {
+  if (f >= CIERRE.a) return null;
+  const ps = TL.palabras;
+  let k = -1;
+  for (let i = 0; i < ps.length; i++) if (f >= ps[i].a - 1) k = i;
+  if (k < 0) return null;
+  const p = ps[k], sig = ps[k + 1];
+  if (!sig && f > p.b + 10) return null;
+  const pp = interpolate(f - p.a, [-1, 2, 5], [0.8, 1.08, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const t = limpia(p.t).toLowerCase();
+  return (
+    <div style={{ position: "absolute", left: 0, width: W, top: 1150, display: "flex", justifyContent: "center" }}>
+      <div style={{ transform: `scale(${pp})`, fontFamily: "Montserrat", fontWeight: 900, fontSize: t.length > 11 ? 66 : 78, color: "#ffffff",
+        WebkitTextStroke: `11px ${TINTA}`, paintOrder: "stroke fill", textShadow: "0 6px 0 rgba(0,0,0,0.3)", letterSpacing: -0.5 }}>{t}</div>
+    </div>
+  );
+};
+const TXT = {
+  es: { serie: "ESPECIAL DE NAVIDAD", titulo: "El niño más esperado", guarda: "Guárdala en Spotify", sigue: "y sigue a NeNeMaNé", prox: "Próximamente: los Reyes Magos y Herodes" },
+  en: { serie: "CHRISTMAS SPECIAL", titulo: "The most awaited child", guarda: "Save it on Spotify", sigue: "& follow NeNeMaNé", prox: "Coming soon: the Wise Men and Herod" },
+};
+const Cierre: React.FC = () => {
+  const f = useCurrentFrame(), beat = f / BEAT, pulso = Math.pow(1 - (beat % 1), 2), tx = TXT[idioma()];
+  const entra = (k: number) => interpolate(f, [k, k + 8], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const estrellas = Array.from({ length: 60 }, (_, i) => ({ x: hh(i, 1) * 1080, y: hh(i, 2) * 1920, r: 1.5 + hh(i, 3) * 3, a: 0.3 + 0.7 * Math.abs(Math.sin(f / 12 + i)) }));
+  return (
+    <AbsoluteFill style={{ background: "radial-gradient(circle at 50% 30%, #2a2a5a 0%, #0c0a22 70%)", alignItems: "center", justifyContent: "center" }}>
+      <svg width={W} height={1920} style={{ position: "absolute", left: 0, top: 0 }}>
+        {estrellas.map((s, i) => <circle key={i} cx={s.x} cy={s.y} r={s.r} fill="#fff6d0" opacity={s.a} />)}
+        <g transform={`translate(540 330) scale(${1 + 0.05 * pulso})`}>
+          <circle r={140} fill="rgba(255,226,140,0.18)" />
+          <path d="M0 -110 L14 -14 L110 0 L14 14 L0 110 L-14 14 L-110 0 L-14 -14 Z" fill="#ffe9a0" stroke={TINTA} strokeWidth={6} />
+        </g>
+      </svg>
+      <div style={{ marginTop: 160, fontFamily: "Montserrat", fontWeight: 900, textAlign: "center", color: "#fff", WebkitTextStroke: `10px ${TINTA}`, paintOrder: "stroke fill" }}>
+        <div style={{ fontSize: 46, letterSpacing: 8, color: "#ffe14d", opacity: entra(0) }}>{tx.serie}</div>
+        <div style={{ fontSize: 72, marginTop: 20, opacity: entra(4), padding: "0 60px", lineHeight: 1.05 }}>{tx.titulo}</div>
+        <div style={{ fontSize: 150, marginTop: 70, opacity: entra(10), transform: `scale(${1 + 0.04 * pulso})` }}>NeNeMaNé</div>
+        <div style={{ fontSize: 52, marginTop: 10, opacity: entra(14), color: "#9ec5ff", WebkitTextStroke: `8px ${TINTA}` }}>nenemane.com</div>
+        <div style={{ fontSize: 48, marginTop: 56, opacity: entra(18), color: "#ffd27a", letterSpacing: 2 }}>♪ Cristo Redentor</div>
+        <div style={{ fontSize: 54, marginTop: 34, opacity: entra(24), color: "#7dff6a" }}>{tx.guarda}</div>
+        <div style={{ fontSize: 46, marginTop: 6, opacity: entra(26), color: "#7dff6a" }}>{tx.sigue}</div>
+        <div style={{ fontSize: 36, marginTop: 56, opacity: entra(34), color: "#ffffff", padding: "0 80px", lineHeight: 1.2 }}>{tx.prox}</div>
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+const dpr = () => (getInputProps() as { dpr?: number }).dpr;
+export const Navidad: React.FC = () => {
+  const f = useCurrentFrame();
+  const [h] = React.useState(() => delayRender("fuentes"));
+  React.useEffect(() => { document.fonts.ready.then(() => continueRender(h)); }, [h]);
+  return (
+    <AbsoluteFill style={{ background: "#000" }}>
+      <AbsoluteFill style={{ filter: "brightness(1.08) contrast(1.12) saturate(1.05)" }}>
+      {TOMAS.map((tm, i) => {
+        const b = TOMAS[i + 1]?.a ?? CIERRE.a;
+        return (
+          <Sequence key={i} from={tm.a} durationInFrames={b - tm.a}>
+            <AbsoluteFill style={tm.filtro ? { filter: tm.filtro } : undefined}>
+              <ThreeCanvas width={1080} height={1920} {...(dpr() ? { dpr: dpr() } : {})} flat linear={false} camera={{ fov: 50 }} gl={{ antialias: true }}><Escena toma={tm} d={b - tm.a} /></ThreeCanvas>
+            </AbsoluteFill>
+          </Sequence>
+        );
+      })}
+      </AbsoluteFill>
+      <Sequence from={CIERRE.a} durationInFrames={CIERRE.b - CIERRE.a}><Cierre /></Sequence>
+      <Palabra f={f} />
+      {!(getInputProps() as { mute?: boolean }).mute && <Audio src={staticFile(`mezcla_navidad_${idioma()}.wav`)} />}
+    </AbsoluteFill>
+  );
+};

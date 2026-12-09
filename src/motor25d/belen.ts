@@ -1,0 +1,158 @@
+// Figuras del especial de Navidad que no son muñecos: burro, oveja, niño en pañales, hoguera, pergamino,
+// José dormido y el resplandor de los ángeles. Mismo trazo que muneco.ts (tinta gruesa, sombra suave).
+import { Pen } from "../motor3d/toon";
+
+type P2 = [number, number];
+const INK = "#16101c";
+const two = Math.PI * 2;
+const elp = (cx: number, cy: number, rx: number, ry: number, n = 40, a0 = 0, a1 = 360): P2[] => {
+  const o: P2[] = [];
+  for (let i = 0; i <= n; i++) { const a = ((a0 + (a1 - a0) * i / n) * Math.PI) / 180; o.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]); }
+  return o;
+};
+const forma = (p: Pen, pts: P2[], fill: string | CanvasGradient, ol = 8) => {
+  const g = p.g; p.path(pts, true); g.fillStyle = fill; g.fill();
+  if (ol) { g.lineWidth = ol; g.strokeStyle = INK; g.lineJoin = "round"; g.stroke(); }
+};
+const sombra = (p: Pen, pts: P2[], w: number, h: number, alpha = 0.25) => p.clip(pts, () => {
+  const g = p.g, [x0, y0] = pts.reduce((a, b) => [a[0] + b[0] / pts.length, a[1] + b[1] / pts.length], [0, 0]);
+  const gr = g.createRadialGradient(x0 + 30, y0 + 30, 10, x0 + 30, y0 + 30, Math.max(w, h) * 0.8);
+  gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(0.55, "rgba(0,0,0,0)"); gr.addColorStop(1, `rgba(20,10,40,${alpha})`);
+  g.fillStyle = gr; g.fillRect(0, 0, 2000, 2000);
+});
+
+/** Burro de perfil mirando a la derecha (700 x 620, patas en y = 600). anda: fase 0..1 del paso; carga: manta y alforjas */
+export const burro = (fase: number, anda: boolean, carga = true) => (p: Pen) => {
+  const g = p.g, gris = "#8d8a86", claro = "#d9d4cc";
+  g.translate(0, 60);
+  const bob = anda ? Math.abs(Math.sin(two * fase)) * 6 : 0;
+  // patas (las de atrás primero)
+  const pata = (x: number, ph: number, oscuro: boolean) => {
+    const sw = anda ? Math.sin(two * (fase + ph)) * 34 : 0, lift = anda ? Math.max(0, Math.sin(two * (fase + ph))) * 16 : 0;
+    p.stroke([[x, 330 - bob], [x + sw * 0.5, 440], [x + sw, 520 - lift]], 22, oscuro ? "#6b6864" : gris);
+    p.stroke([[x, 330 - bob], [x + sw * 0.5, 440], [x + sw, 520 - lift]], 4, INK);
+    forma(p, elp(x + sw + 4, 528 - lift, 18, 12, 16), "#2a2624", 5);
+  };
+  pata(200, 0.5, true); pata(470, 0, true);
+  // cola
+  p.stroke([[150, 250 - bob], [118, 300 + Math.sin(two * fase) * 10], [112, 360]], 10, gris);
+  forma(p, elp(112, 372, 14, 22, 16), "#3a3532", 5);
+  // cuerpo
+  const cuerpo = elp(330, 270 - bob, 200, 105, 48);
+  forma(p, cuerpo, gris, 9);
+  p.clip(cuerpo, () => { g.fillStyle = claro; g.beginPath(); g.ellipse(340, 350 - bob, 170, 60, 0, 0, two); g.fill(); });
+  sombra(p, cuerpo, 400, 210, 0.3); p.poly(cuerpo, null, 9);
+  if (carga) { // manta y alforjas
+    forma(p, [[250, 180 - bob], [430, 180 - bob], [450, 320 - bob], [230, 320 - bob]], "#b0402f", 7);
+    g.fillStyle = "#e8c35a"; for (let k = 0; k < 6; k++) g.fillRect(240 + k * 36, 300 - bob, 18, 10);
+    forma(p, elp(260, 300 - bob, 46, 56, 24), "#a8834e", 6); forma(p, elp(420, 300 - bob, 46, 56, 24), "#a8834e", 6);
+    p.stroke([[240, 262 - bob], [280, 262 - bob]], 4, "#5a3a22"); p.stroke([[400, 262 - bob], [440, 262 - bob]], 4, "#5a3a22");
+  }
+  pata(240, 0, false); pata(500, 0.5, false);
+  // cuello y cabeza
+  const cab = Math.sin(two * fase) * (anda ? 0.06 : 0.02);
+  g.save(); g.translate(500, 210 - bob); g.rotate(cab);
+  forma(p, [[-20, 0], [60, -110], [110, -90], [60, 60]], gris, 9);
+  for (let k = 0; k < 6; k++) p.stroke([[50 + k * 8 - 40, -60 + k * 18 - 30], [60 + k * 8 - 40, -70 + k * 18 - 30]], 6, "#3a3532"); // crin
+  // orejas
+  forma(p, [[60, -110], [40, -230], [80, -120]], gris, 7); forma(p, [[52, -130], [46, -205], [70, -128]], "#e4b8b0", 0);
+  forma(p, [[90, -108], [120, -225], [112, -100]], gris, 7);
+  const cabeza = elp(120, -60, 80, 52, 32);
+  forma(p, cabeza, gris, 9);
+  forma(p, elp(178, -40, 42, 38, 24), claro, 7);                 // hocico
+  p.dot(188, -48, 6, INK); p.arc(176, -22, 14, 8, 20, 160, 5);
+  // ojo con pestañas
+  p.ell(110, -78, 12, 14, "#ffffff", 5); p.ell(114, -76, 6, 8, INK, 0); p.dot(112, -80, 2, "#ffffff");
+  p.stroke([[100, -92], [94, -100]], 4); p.stroke([[110, -94], [108, -104]], 4);
+  g.restore();
+};
+
+/** Oveja de perfil (480 x 380, patas en y = 360). come: baja la cabeza */
+export const oveja = (fase: number, come = false, mira = 1) => (p: Pen) => {
+  const g = p.g;
+  if (mira < 0) { g.translate(480, 0); g.scale(-1, 1); }
+  for (const [x, ph] of [[150, 0.5], [330, 0]] as const) { const sw = Math.sin(two * (fase + ph)) * 4; p.stroke([[x, 260], [x + sw, 350]], 16, INK); }
+  const lana: P2[] = [];
+  for (let k = 0; k < 14; k++) { const a = (k / 14) * two, rx = 160, ry = 95; lana.push([240 + Math.cos(a) * rx, 200 + Math.sin(a) * ry]); }
+  for (let k = 0; k < 14; k++) { const a = (k / 14) * two; forma(p, elp(240 + Math.cos(a) * 140, 200 + Math.sin(a) * 78, 46, 42, 18), "#f4f1ea", 7); }
+  forma(p, elp(240, 200, 150, 86, 32), "#f4f1ea", 0);
+  for (let k = 0; k < 7; k++) p.arc(150 + k * 32, 175 + (k % 2) * 30, 14, 10, 200, 340, 3, "rgba(120,110,100,0.5)");
+  for (const [x, ph] of [[190, 0], [370, 0.5]] as const) { const sw = Math.sin(two * (fase + ph)) * 4; p.stroke([[x, 260], [x + sw, 352]], 16, INK); }
+  const hy = come ? 270 + Math.sin(two * fase * 2) * 6 : 170;
+  forma(p, elp(400, hy, 52, 40, 24), "#2a2624", 7);
+  forma(p, elp(372, hy - 34, 24, 12, 16), "#2a2624", 5);
+  p.ell(410, hy - 8, 9, 10, "#ffffff", 0); p.dot(413, hy - 7, 5, INK);
+  forma(p, elp(352, hy - 40, 32, 26, 16), "#f4f1ea", 6);
+};
+
+/** Niño Jesús envuelto en pañales, dormido (360 x 220) con un brillo suave */
+export const bebe = (t: number) => (p: Pen) => {
+  const g = p.g;
+  const gl = g.createRadialGradient(180, 110, 10, 180, 110, 180); gl.addColorStop(0, `rgba(255,240,180,${0.55 + 0.1 * Math.sin(t * 2)})`); gl.addColorStop(1, "rgba(255,240,180,0)");
+  g.fillStyle = gl; g.fillRect(0, 0, 360, 220);
+  const fardo = elp(200, 130, 120, 58, 32);
+  forma(p, fardo, "#f7f3ea", 7);
+  g.strokeStyle = "#c9b99a"; g.lineWidth = 6; for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(130 + k * 40, 80); g.quadraticCurveTo(150 + k * 40, 130, 130 + k * 40, 186); g.stroke(); }
+  sombra(p, fardo, 240, 116, 0.25);
+  forma(p, elp(100, 108, 50, 46, 28), "#fbfbf8", 7);              // carita
+  p.arc(86, 110, 9, 6, 20, 160, 4); p.arc(112, 110, 9, 6, 20, 160, 4);   // ojos cerrados
+  p.arc(99, 126, 10, 6, 20, 160, 4);                                  // sonrisa
+  p.ell(78, 124, 9, 5, "rgba(240,110,120,0.45)", 0); p.ell(122, 124, 9, 5, "rgba(240,110,120,0.45)", 0);
+};
+
+/** Hoguera (300 x 300) con llamas que bailan y resplandor */
+export const hoguera = (t: number) => (p: Pen) => {
+  const g = p.g;
+  const gl = g.createRadialGradient(150, 200, 10, 150, 200, 150); gl.addColorStop(0, "rgba(255,170,60,0.55)"); gl.addColorStop(1, "rgba(255,170,60,0)");
+  g.fillStyle = gl; g.fillRect(0, 0, 300, 300);
+  p.stroke([[70, 270], [230, 240]], 22, "#5a3a22"); p.stroke([[80, 240], [225, 272]], 22, "#6b4426");
+  for (const [dx, h, c] of [[0, 1, "#ff7a2a"], [-26, 0.7, "#ff9a3a"], [26, 0.75, "#ff9a3a"], [0, 0.55, "#ffe06a"]] as const) {
+    const fl = 1 + 0.12 * Math.sin(t * 13 + dx), hh = 150 * h * fl, x = 150 + dx + Math.sin(t * 9 + dx) * 6;
+    forma(p, [[x - 34 * h, 250], [x - 22 * h, 250 - hh * 0.5], [x + Math.sin(t * 7) * 8, 250 - hh], [x + 22 * h, 250 - hh * 0.5], [x + 34 * h, 250]], c, dx === 0 && h === 1 ? 6 : 0);
+  }
+};
+
+/** Pergamino del censo (520 x 360) con renglones y nombres */
+export const pergamino = (lineas: number) => (p: Pen) => {
+  const g = p.g;
+  forma(p, [[60, 40], [460, 40], [460, 320], [60, 320]], "#efe0b8", 7);
+  forma(p, elp(60, 180, 30, 150, 20), "#d9c38e", 7); forma(p, elp(460, 180, 30, 150, 20), "#d9c38e", 7);
+  g.fillStyle = "#3a2414";
+  for (let k = 0; k < Math.min(9, lineas); k++) { const w = 220 + ((k * 73) % 120); g.fillRect(110, 70 + k * 27, w, 7); g.fillRect(110 + w + 14, 70 + k * 27, 30, 7); }
+};
+
+/** José dormido en la estera (900 x 420): manta, cabeza con barba y pañuelo, «Zzz» */
+export const dormido = (t: number) => (p: Pen) => {
+  const g = p.g;
+  const resp = Math.sin(t * 2.2) * 6;
+  // manta
+  const manta: P2[] = [[200, 330], [260, 210 - resp], [480, 190 - resp], [740, 220], [820, 330]];
+  forma(p, manta, "#a87445", 8);
+  g.strokeStyle = "rgba(20,10,40,0.2)"; g.lineWidth = 5; for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(320 + k * 110, 215 - resp); g.quadraticCurveTo(340 + k * 110, 270, 320 + k * 110, 330); g.stroke(); }
+  sombra(p, manta, 620, 140, 0.3);
+  forma(p, elp(836, 316, 34, 18, 16), "#8a5a30", 6);                  // pie
+  // almohada y cabeza
+  forma(p, elp(170, 300, 110, 40, 24), "#e6dcc6", 7);
+  const cab = elp(190, 220, 100, 94, 40);
+  forma(p, [[90, 180], [140, 110], [240, 110], [290, 180], [300, 300], [80, 300]], "#d8ccb0", 8); // pañuelo
+  forma(p, cab, "#fbfbf8", 9);
+  p.arc(190, 175, 92, 26, 190, 350, 10, "#3a2414");
+  forma(p, [...elp(190, 250, 82, 70, 24, 10, 170)], "#4a2e1c", 6);     // barba
+  p.arc(160, 212, 16, 10, 20, 160, 7); p.arc(222, 212, 16, 10, 20, 160, 7); // ojos cerrados
+  p.ell(190, 262, 12, 8, "#5a1a26", 0);
+  // Zzz flotando
+  g.font = "900 64px Montserrat, sans-serif"; g.lineWidth = 10; g.strokeStyle = INK; g.fillStyle = "#ffffff";
+  for (let k = 0; k < 3; k++) { const q = (t * 0.5 + k / 3) % 1; g.globalAlpha = Math.sin(q * Math.PI); const x = 290 + q * 120 + k * 20, y = 150 - q * 130, s = 0.6 + q * 0.6;
+    g.save(); g.translate(x, y); g.scale(s, s); g.strokeText("Z", 0, 0); g.fillText("Z", 0, 0); g.restore(); }
+  g.globalAlpha = 1;
+};
+
+/** Resplandor celestial (800 x 800): rayos que giran despacio y núcleo de luz */
+export const resplandor = (t: number, fuerza = 1) => (p: Pen) => {
+  const g = p.g;
+  g.save(); g.translate(400, 400); g.rotate(t * 0.15);
+  for (let k = 0; k < 16; k++) { g.rotate(two / 16); g.fillStyle = `rgba(255,236,170,${0.16 * fuerza})`; g.beginPath(); g.moveTo(0, 0); g.lineTo(-26, -400); g.lineTo(26, -400); g.closePath(); g.fill(); }
+  g.restore();
+  const gl = g.createRadialGradient(400, 400, 10, 400, 400, 380); gl.addColorStop(0, `rgba(255,250,220,${0.9 * fuerza})`); gl.addColorStop(0.35, `rgba(255,230,150,${0.45 * fuerza})`); gl.addColorStop(1, "rgba(255,230,150,0)");
+  g.fillStyle = gl; g.fillRect(0, 0, 800, 800);
+};
