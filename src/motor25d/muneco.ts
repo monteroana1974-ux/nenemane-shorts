@@ -28,7 +28,7 @@ export type Ropa = {
   tunica?: string; fajin?: string; manto?: string; velo?: string; panuelo?: string; barba?: string; laurel?: boolean; alas?: string; halo?: boolean; cayado?: boolean;
 };
 export type Gesto = "normal" | "sonrisa" | "risa" | "sorpresa" | "susto" | "enfado" | "dientes" | "duda" | "nervioso" | "chulo" | "triste" | "grito" | "ojosCerrados";
-export type Pose = "quieto" | "anda" | "baila" | "brazosArriba" | "manosCabeza" | "sostiene" | "senala" | "brazosCruzados" | "puno" | "manosJuntas" | "brazosAbiertos" | "llama";
+export type Pose = "quieto" | "anda" | "baila" | "brazosArriba" | "manosCabeza" | "sostiene" | "senala" | "brazosCruzados" | "puno" | "manosJuntas" | "brazosAbiertos" | "llama" | "alto";
 export type MunecoOpts = { gesto?: Gesto; pose?: Pose; fase?: number; mira?: number; parpadeo?: number; luz?: number; sudor?: boolean; rubor?: boolean; inclina?: number; giro?: number; espaldas?: boolean };
 
 export const muneco = (p: Pen, r: Ropa, o: MunecoOpts = {}) => {
@@ -104,6 +104,7 @@ export const muneco = (p: Pen, r: Ropa, o: MunecoOpts = {}) => {
       case "manosJuntas": return { codo: [sx + lado * 30, sy + 80], mano: [cx + lado * 12, sy + 60] };
       case "brazosAbiertos": return { codo: [sx + lado * 80, sy + 10], mano: [sx + lado * 150, sy - 50 + Math.sin(two * fase) * 8] };
       case "llama": { const k = Math.max(0, Math.sin(two * fase * 2)); return lado > 0 ? { codo: [sx + 70, sy + 20], mano: [sx + 120 + k * 22, sy - 30] } : { codo: [sx - 22, sy + 70], mano: [sx - 26, sy + 150] }; }
+      case "alto": return lado > 0 ? { codo: [sx + 60, sy + 40], mano: [sx + 70 + Math.sin(two * fase * 2) * 10, sy - 50] } : { codo: [sx - 26, sy + 75], mano: [sx - 32, sy + 155] };
       default: return { codo: [sx + lado * 26, sy + 75], mano: [sx + lado * 32, sy + 155] };
     }
   };

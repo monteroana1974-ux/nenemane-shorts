@@ -22,8 +22,9 @@ const sombra = (p: Pen, pts: P2[], w: number, h: number, alpha = 0.25) => p.clip
 });
 
 /** Burro de perfil mirando a la derecha (700 x 620, patas en y = 600). anda: fase 0..1 del paso; carga: manta y alforjas */
-export const burro = (fase: number, anda: boolean, carga = true) => (p: Pen) => {
+export const burro = (fase: number, anda: boolean, carga = true, izq = false) => (p: Pen) => {
   const g = p.g, gris = "#8d8a86", claro = "#d9d4cc";
+  if (izq) { g.translate(700, 0); g.scale(-1, 1); }
   g.translate(0, 60);
   const bob = anda ? Math.abs(Math.sin(two * fase)) * 6 : 0;
   // patas (las de atrás primero)
@@ -85,19 +86,38 @@ export const oveja = (fase: number, come = false, mira = 1) => (p: Pen) => {
   forma(p, elp(352, hy - 40, 32, 26, 16), "#f4f1ea", 6);
 };
 
-/** Niño Jesús envuelto en pañales, dormido (360 x 220) con un brillo suave */
+/** Niño Jesús envuelto en pañales, dormido, metido en la paja del pesebre (360 x 240): fardo de tela crema con pliegues
+ *  cruzados (no rayas), carita con un rizo, manita asomando y paja por delante para que se vea dentro del pesebre */
 export const bebe = (t: number) => (p: Pen) => {
   const g = p.g;
-  const gl = g.createRadialGradient(180, 110, 10, 180, 110, 180); gl.addColorStop(0, `rgba(255,240,180,${0.55 + 0.1 * Math.sin(t * 2)})`); gl.addColorStop(1, "rgba(255,240,180,0)");
-  g.fillStyle = gl; g.fillRect(0, 0, 360, 220);
-  const fardo = elp(200, 130, 120, 58, 32);
-  forma(p, fardo, "#f7f3ea", 7);
-  g.strokeStyle = "#c9b99a"; g.lineWidth = 6; for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(130 + k * 40, 80); g.quadraticCurveTo(150 + k * 40, 130, 130 + k * 40, 186); g.stroke(); }
-  sombra(p, fardo, 240, 116, 0.25);
-  forma(p, elp(100, 108, 50, 46, 28), "#fbfbf8", 7);              // carita
-  p.arc(86, 110, 9, 6, 20, 160, 4); p.arc(112, 110, 9, 6, 20, 160, 4);   // ojos cerrados
-  p.arc(99, 126, 10, 6, 20, 160, 4);                                  // sonrisa
-  p.ell(78, 124, 9, 5, "rgba(240,110,120,0.45)", 0); p.ell(122, 124, 9, 5, "rgba(240,110,120,0.45)", 0);
+  const gl = g.createRadialGradient(170, 110, 10, 170, 110, 190); gl.addColorStop(0, `rgba(255,240,180,${0.5 + 0.1 * Math.sin(t * 2)})`); gl.addColorStop(1, "rgba(255,240,180,0)");
+  g.fillStyle = gl; g.fillRect(0, 0, 360, 240);
+  // fardo: forma de gota tumbada, más ancho junto a la cabeza
+  const fardo: P2[] = [];
+  for (let k = 0; k <= 40; k++) { const a = (k / 40) * two, rx = 112, ry = 50 - 14 * Math.max(0, Math.cos(a)); fardo.push([205 + Math.cos(a) * rx, 128 + Math.sin(a) * ry]); }
+  forma(p, fardo, "#f6efdf", 7);
+  p.clip(fardo, () => {
+    g.strokeStyle = "rgba(150,120,80,0.45)"; g.lineWidth = 4; g.lineCap = "round";
+    for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(140 + k * 52, 70); g.quadraticCurveTo(175 + k * 52, 120, 150 + k * 52, 190); g.stroke(); }   // pliegues que cruzan en diagonal
+    g.beginPath(); g.moveTo(120, 150); g.quadraticCurveTo(220, 110, 320, 150); g.stroke();
+    g.fillStyle = "rgba(160,130,90,0.18)"; g.beginPath(); g.ellipse(230, 160, 110, 30, 0, 0, two); g.fill();
+  });
+  // borde de la tela alrededor de la cara
+  forma(p, elp(104, 118, 62, 58, 30), "#efe4cc", 7);
+  forma(p, elp(100, 116, 46, 44, 28), "#fbfbf8", 6);                // carita
+  p.arc(102, 76, 10, 9, 200, 360, 4);                                 // rizo
+  p.arc(86, 118, 8, 5, 20, 160, 4); p.arc(112, 118, 8, 5, 20, 160, 4);    // ojos cerrados
+  p.arc(99, 132, 8, 5, 20, 160, 3.5);
+  p.ell(78, 130, 8, 5, "rgba(240,110,120,0.45)", 0); p.ell(122, 130, 8, 5, "rgba(240,110,120,0.45)", 0);
+  forma(p, elp(150, 112, 13, 11, 16), "#fbfbf8", 5);                 // manita
+  // paja por delante: el niño está dentro del pesebre (montón irregular de briznas, sin bordes rectos)
+  // briznas sueltas del color de la paja del fondo, por encima del borde inferior del fardo (sin mancha de color plana)
+  for (let k = 0; k < 70; k++) {
+    const x = 70 + (k * 47) % 250, y = 168 + (k * 19) % 26, a = Math.PI + 0.25 - ((k * 29) % 30) / 60, l = 22 + (k * 11) % 26;
+    g.strokeStyle = ["#c9a258", "#a8823e", "#e2c27a", "#8f6c30"][k % 4]; g.lineWidth = 2 + (k % 3) * 0.6; g.lineCap = "round";
+    const sx = k % 2 ? 1 : -1;
+    g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + sx * l * 0.5, y - 6, x + sx * Math.cos(a) * -l, y + Math.sin(a) * l * 0.4); g.stroke();
+  }
 };
 
 /** Hoguera (300 x 300) con llamas que bailan y resplandor */
@@ -112,13 +132,41 @@ export const hoguera = (t: number) => (p: Pen) => {
   }
 };
 
-/** Pergamino del censo (520 x 360) con renglones y nombres */
+/** Pergamino (420 x 520): hoja vertical entre dos rodillos de madera con pomos, letras a mano que van apareciendo */
 export const pergamino = (lineas: number) => (p: Pen) => {
   const g = p.g;
-  forma(p, [[60, 40], [460, 40], [460, 320], [60, 320]], "#efe0b8", 7);
-  forma(p, elp(60, 180, 30, 150, 20), "#d9c38e", 7); forma(p, elp(460, 180, 30, 150, 20), "#d9c38e", 7);
-  g.fillStyle = "#3a2414";
-  for (let k = 0; k < Math.min(9, lineas); k++) { const w = 220 + ((k * 73) % 120); g.fillRect(110, 70 + k * 27, w, 7); g.fillRect(110 + w + 14, 70 + k * 27, 30, 7); }
+  const hoja: P2[] = [[80, 80], [340, 80], [348, 200], [338, 320], [346, 440], [74, 440], [82, 320], [72, 200]];
+  const pg = g.createLinearGradient(80, 0, 340, 0); pg.addColorStop(0, "#d8c08a"); pg.addColorStop(0.15, "#f1e2b8"); pg.addColorStop(0.85, "#f1e2b8"); pg.addColorStop(1, "#d8c08a");
+  forma(p, hoja, pg, 6);
+  g.strokeStyle = "#3a2414"; g.lineWidth = 4; g.lineCap = "round";
+  for (let k = 0; k < Math.min(10, lineas); k++) {        // renglones de letras (de derecha a izquierda)
+    let x = 310; const y = 118 + k * 32, n = 5 + ((k * 7) % 4);
+    for (let j = 0; j < n && x > 110; j++) { const w = 12 + ((k * 13 + j * 7) % 14); g.beginPath(); g.moveTo(x, y - 8); g.lineTo(x - w, y - 8); g.lineTo(x - w, y + 6); if (j % 2) { g.moveTo(x - w * 0.5, y - 8); g.lineTo(x - w * 0.5, y + 2); } g.stroke(); x -= w + 10; }
+  }
+  const rodillo = (y: number) => {
+    forma(p, [[56, y - 20], [364, y - 20], [364, y + 20], [56, y + 20]], "#c9a06b", 6);
+    g.fillStyle = "rgba(255,255,255,0.25)"; g.fillRect(62, y - 14, 296, 6);
+    for (const x of [36, 384]) { forma(p, elp(x, y, 22, 26, 18), "#7a4a24", 6); p.dot(x - 6, y - 8, 5, "rgba(255,255,255,0.3)"); }
+  };
+  rodillo(78); rodillo(442);
+};
+
+/** Mesa de madera (560 x 300) para el empadronamiento, con tintero */
+export const mesa = (p: Pen) => {
+  forma(p, [[20, 60], [540, 60], [520, 110], [40, 110]], "#9a6a3e", 7);
+  for (const x of [70, 470]) forma(p, [[x, 108], [x + 30, 108], [x + 26, 290], [x + 4, 290]], "#7a4a24", 6);
+  forma(p, elp(470, 52, 22, 10, 16), "#2a2624", 5); p.stroke([[480, 50], [500, 10]], 4, "#f4efe2");
+};
+
+/** Puerta abierta (300 x 540): interior en penumbra con luz de candil y la hoja de madera abierta hacia dentro */
+export const puertaAbierta = (p: Pen) => {
+  const g = p.g;
+  const hueco: P2[] = [[40, 30], [260, 30], [260, 530], [40, 530]];
+  const ig = g.createRadialGradient(170, 260, 20, 170, 260, 260); ig.addColorStop(0, "#8a5a2a"); ig.addColorStop(0.5, "#3a2414"); ig.addColorStop(1, "#140c08");
+  forma(p, hueco, ig, 8);
+  forma(p, [[40, 30], [110, 70], [110, 500], [40, 530]], "#7a5030", 7);          // hoja abierta
+  for (const y of [140, 400]) p.stroke([[46, y], [104, y + 10]], 6, "#3a2414");
+  p.dot(96, 290, 7, "#2a2624");
 };
 
 /** José dormido en la estera (900 x 420): manta, cabeza con barba y pañuelo, «Zzz» */
