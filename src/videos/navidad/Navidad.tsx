@@ -29,9 +29,29 @@ const hh = (i: number, s = 0) => { const v = Math.sin(i * 127.1 + s * 311.7) * 4
 // quién habla en cada frase entre comillas (la boca sigue el volumen de la voz, con un cuadro de adelanto)
 const HABLAN: [number, number, string][] = [[489, 701, "gabriel"], [734, 771, "maria"], [827, 1111, "gabriel"], [1148, 1176, "maria"], [1381, 1407, "gabriel"], [2705, 2832, "gabriel"], [2948, 3084, "angel"]];
 const BOCA: number[] = BOCA_ES;
-const hablaEn = (f: number, key: string) => {
-  const h = HABLAN.find(([a, b, k]) => f >= a - 1 && f <= b && key.startsWith(k)); if (!h) return 0;
-  const v = BOCA[Math.min(BOCA.length - 1, f + 1)] ?? 0; return v < 0.2 ? 0.01 : v < 0.45 ? 0.3 : v < 0.75 ? 0.6 : 0.9;
+// boca por sílabas (como el lipsync de Rick): cambia cada 2 cuadros, con 1 cuadro de adelanto; la abertura sigue el volumen
+const VOC = /[aeiouáéíóúü]+/g;
+const silabas = (w: string) => { const t = w.toLowerCase().replace(/[^a-záéíóúüñ]/g, ""); const out: { on: string; v: string }[] = []; let last = 0; let m: RegExpExecArray | null;
+  VOC.lastIndex = 0; while ((m = VOC.exec(t))) { out.push({ on: t.slice(last, m.index), v: m[0] }); last = m.index + m[0].length; } return out.length ? out : [{ on: t, v: "e" }]; };
+type Boca = { forma: string; abre: number; acento: number };
+const bocaEn = (f: number, key: string): Boca | null => {
+  const h = HABLAN.find(([a, b, k]) => f >= a - 1 && f <= b + 2 && key.startsWith(k)); if (!h) return null;
+  const fq = f - (f % 2) + 1, ps = TL.palabras;
+  const w = ps.find((p) => fq >= p.a && fq < p.b);
+  if (!w) { const sig = ps.find((p) => p.a > fq); return { forma: sig && sig.a - fq < 10 && fq < h[1] ? "rest" : "m", abre: 0.3, acento: 0 }; }
+  const sy = silabas(w.t), n = sy.length, dur = (w.b - w.a) / n, k = Math.min(n - 1, Math.floor((fq - w.a) / dur)), t = (fq - w.a - k * dur) / dur;
+  const on = sy[k].on, v = sy[k].v.replace(/[áà]/, "a").replace(/[éè]/, "e").replace(/[íì]/, "i").replace(/[óò]/, "o").replace(/[úùü]/, "u");
+  const vol = BOCA[Math.min(BOCA.length - 1, f + 1)] ?? 0, abre = Math.round(Math.min(1, 0.45 + 0.75 * vol) * 3) / 3;
+  let forma = v.includes("a") ? "a" : v[0] === "o" ? "o" : v[0] === "u" ? "u" : "e";
+  if (t < 0.3 && /[mbp]$/.test(on)) forma = "m"; else if (t < 0.3 && /[fv]$/.test(on)) forma = "f"; else if (t > 0.85) forma = "rest";
+  return { forma, abre, acento: k === 0 && t < 0.5 ? 1 : 0 };
+};
+// vida en las esperas: respiración y balanceo suaves, distintos en cada personaje (rotación sobre los pies)
+const vida = (f: number, i: number, acento: number) => {
+  const ph = hh(i, 21) * 6.28, ph2 = hh(i, 22) * 6.28, ph3 = hh(i, 23) * 6.28;
+  const roll = 1.1 * Math.sin(6.283 * f / 71 + ph) + 0.6 * Math.sin(6.283 * f / 23 + ph2) + 2.2 * acento;
+  const resp = 0.012 * Math.sin(6.283 * f / 46 + ph3) - 0.015 * acento;
+  return { roll: THREE.MathUtils.degToRad(roll), sy: 1 + resp, sx: 1 - resp * 0.5 };
 };
 // parpadeos como Rick: cada 0,5-2,3 s, 4 cuadros (medio, cerrado, cerrado, medio)
 const parpadeoEn = (f: number, i: number) => {
@@ -254,10 +274,11 @@ const Escena: React.FC<{ toma: Toma; d: number }> = ({ toma, d }) => {
         const w = mundo(p.px, p.py, prof, p.dOv), s = (p.alto / IH) * PH * w.k / 1.68, dist = cam.position.distanceTo(w.p);
         if (dist < 0.15) continue;
         const [tw, th, tk] = tier(dist / s * 0.9 * (cam.fov / 50));
-        const mo: MunecoOpts = { parpadeo: parpadeoEn(f, p.i), ...p.m }; const hb = hablaEn(f, p.key); if (hb) mo.habla = hb;
+        const mo: MunecoOpts = { parpadeo: parpadeoEn(f, p.i), ...p.m }; const bk = bocaEn(f, p.key); if (bk) { mo.habla = bk.abre; mo.bocaForma = bk.forma; }
+        const vd = vida(f, p.i, bk ? bk.acento : 0);
         const ro = p.r, esp = !!p.espejo;
-        st.places.push({ key: `${p.key}|${esp ? "e" : ""}${JSON.stringify(mo)}`, x: w.p.x, y: w.p.y, z: w.p.z, size: [tw, th, tk], scale: s,
-          draw: (pp) => { if (esp) { pp.g.save(); pp.g.translate(600, 0); pp.g.scale(-1, 1); } muneco(pp, ro, mo); if (esp) pp.g.restore(); } });
+        st.places.push(Object.assign({ key: `${p.key}|${esp ? "e" : ""}${JSON.stringify(mo)}`, x: w.p.x, y: w.p.y, z: w.p.z, size: [tw, th, tk], scale: s,
+          draw: (pp: Pen) => { if (esp) { pp.g.save(); pp.g.translate(600, 0); pp.g.scale(-1, 1); } muneco(pp, ro, mo); if (esp) pp.g.restore(); } }, { vd }) as unknown as Stage["places"][number]);
         if (!p.vuela) blob(st, sunDir, w.p.x, w.p.y, w.p.z, s * 1.1, 1.0);
       } else {
         const w = mundo(p.px, p.py, prof, p.dOv), k = PH / IH * w.k;
@@ -270,7 +291,8 @@ const Escena: React.FC<{ toma: Toma; d: number }> = ({ toma, d }) => {
       while (actors.length <= ai) actors.push(new Actor(root));
       const a = actors[ai++], [w, hh2, k] = p.size, s = p.scale ?? 1;
       a.r = pool.req(p.key, w, hh2, k, p.draw); a.mesh.visible = true; a.mesh.position.set(p.x, p.y, p.z);
-      a.mesh.rotation.set(0, Math.atan2(cam.position.x - p.x, cam.position.z - p.z), 0); a.mesh.scale.set(s, s, s); a.mesh.renderOrder = 10 + ai;
+      const vd = (p as unknown as { vd?: { roll: number; sx: number; sy: number } }).vd;
+      a.mesh.rotation.set(0, Math.atan2(cam.position.x - p.x, cam.position.z - p.z), vd ? vd.roll : 0); a.mesh.scale.set(s * (vd?.sx ?? 1), s * (vd?.sy ?? 1), s); a.mesh.renderOrder = 10 + ai;
     }
     for (let i = ai; i < actors.length; i++) actors[i].mesh.visible = false;
     let fi = 0;
@@ -316,7 +338,7 @@ const Palabra: React.FC<{ f: number }> = ({ f }) => {
   const pp = interpolate(f - p.a, [-1, 2, 5], [0.8, 1.08, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const t = texto(k);
   return (
-    <div style={{ position: "absolute", left: 0, width: W, top: 1150, display: "flex", justifyContent: "center" }}>
+    <div style={{ position: "absolute", left: 0, width: W, top: 1290, display: "flex", justifyContent: "center" }}>
       <div style={{ transform: `scale(${pp})`, fontFamily: "Montserrat", fontWeight: 900, fontSize: t.length > 11 ? 66 : 78, color: "#ffffff",
         WebkitTextStroke: `11px ${TINTA}`, paintOrder: "stroke fill", textShadow: "0 6px 0 rgba(0,0,0,0.3)", letterSpacing: -0.5 }}>{t}</div>
     </div>

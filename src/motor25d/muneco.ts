@@ -29,11 +29,11 @@ export type Ropa = {
 };
 export type Gesto = "normal" | "sonrisa" | "risa" | "sorpresa" | "susto" | "enfado" | "dientes" | "duda" | "nervioso" | "chulo" | "triste" | "grito" | "ojosCerrados";
 export type Pose = "quieto" | "anda" | "baila" | "brazosArriba" | "manosCabeza" | "sostiene" | "senala" | "brazosCruzados" | "puno" | "manosJuntas" | "brazosAbiertos" | "llama" | "alto";
-export type MunecoOpts = { gesto?: Gesto; pose?: Pose; fase?: number; mira?: number; parpadeo?: number; luz?: number; sudor?: boolean; rubor?: boolean; inclina?: number; giro?: number; espaldas?: boolean; habla?: number };
+export type MunecoOpts = { gesto?: Gesto; pose?: Pose; fase?: number; mira?: number; parpadeo?: number; luz?: number; sudor?: boolean; rubor?: boolean; inclina?: number; giro?: number; espaldas?: boolean; habla?: number; bocaForma?: string };
 
 export const muneco = (p: Pen, r: Ropa, o: MunecoOpts = {}) => {
   const g = p.g;
-  const { gesto = "normal", pose = "quieto", fase = 0, mira = 0, parpadeo = 0, sudor = false, rubor = false, inclina = 0, giro = 0, espaldas = false, habla = 0 } = o;
+  const { gesto = "normal", pose = "quieto", fase = 0, mira = 0, parpadeo = 0, sudor = false, rubor = false, inclina = 0, giro = 0, espaldas = false, habla = 0, bocaForma = "" } = o;
   const two = Math.PI * 2;
   // proporciones
   const sole = 975, legL = 265, torH = 215, torW = 178, headR = 122;
@@ -282,13 +282,29 @@ export const muneco = (p: Pen, r: Ropa, o: MunecoOpts = {}) => {
     shape([[fcx, my - 22], [fcx - 46, my - 12], [fcx - 52, my - 28], [fcx - 16, my - 34]], r.barba, 0); shape([[fcx, my - 22], [fcx + 46, my - 12], [fcx + 52, my - 28], [fcx + 16, my - 34]], r.barba, 0);
     p.arc(fcx - 30, my + 40, 10, 8, 20, 160, 3, "rgba(255,255,255,0.2)"); p.arc(fcx + 26, my + 54, 10, 8, 20, 160, 3, "rgba(255,255,255,0.2)");
   }
-  // boca que habla: forma según el volumen de la voz (cerrada, entreabierta, abierta con dientes, muy abierta con lengua)
+  // boca que habla, como Rick: media luna ancha con los dientes de arriba siempre a la vista; la forma sigue la sílaba
+  // (m/b/p cerrada, f/v dientes sobre el labio, a grande, e/i ancha, o redonda, u pequeña) y la abertura sigue el volumen
   const bocaHabla = () => {
-    const a = habla;
-    if (a < 0.2) { p.stroke([[fcx - 20, my], [fcx + 20, my]], 8); return; }
-    if (a < 0.45) { shape(elp(fcx, my + 2, 22, 9, 20), "#5a1a26", 7); return; }
-    if (a < 0.75) { shape(elp(fcx, my + 4, 28, 17, 24), "#5a1a26", 7); shape([[fcx - 20, my - 9], [fcx + 20, my - 9], [fcx + 16, my - 3], [fcx - 16, my - 3]], "#ffffff", 0); return; }
-    shape(elp(fcx, my + 6, 32, 26, 26), "#5a1a26", 7); shape([[fcx - 22, my - 15], [fcx + 22, my - 15], [fcx + 18, my - 8], [fcx - 18, my - 8]], "#ffffff", 0); p.ell(fcx, my + 22, 16, 8, "#e06070", 0);
+    const k = habla, f = bocaForma || "e";
+    if (f === "m") { p.arc(fcx, my - 14, 30, 14, 20, 160, 8); return; }
+    if (f === "f") { shape([[fcx - 26, my - 10], [fcx + 26, my - 10], [fcx + 24, my + 4], [fcx - 24, my + 4]], "#fbf8f0", 6); p.stroke([[fcx - 22, my + 9], [fcx + 22, my + 9]], 6); return; }
+    if (f === "o" || f === "u") {
+      const rx = f === "o" ? 20 : 13, ry = (f === "o" ? 24 : 15) * (0.5 + 0.5 * k), poly = elp(fcx, my + 4, rx, ry, 28);
+      shape(poly, "#1f1a2c", 7); p.clip(poly, () => { g.fillStyle = "#fbf8f0"; g.fillRect(fcx - rx, my + 4 - ry - 2, rx * 2, Math.min(8, ry * 0.45) + 2); });
+      return;
+    }
+    const w = f === "a" ? 40 : f === "rest" ? 28 : 44, d = (f === "a" ? 44 : f === "rest" ? 12 : 28) * (0.45 + 0.55 * k), top = my - 10;
+    const poly: P2[] = [];
+    for (let t = 0; t <= 12; t++) { const u = t / 6 - 1; poly.push([fcx + w * u, top - 3 * (1 - u * u) + 6 * u * u]); }
+    for (let t = 12; t >= 0; t--) { const u = t / 6 - 1; poly.push([fcx + w * u * 0.96, top + 6 * u * u + d * (1 - u * u)]); }
+    shape(poly, "#1f1a2c", 7);
+    p.clip(poly, () => {
+      const th = Math.min(11, d * 0.4);
+      g.fillStyle = "#fbf8f0"; g.fillRect(fcx - w, top - 6, w * 2, th + 6);
+      g.strokeStyle = "rgba(31,26,44,0.55)"; g.lineWidth = 3;
+      for (let t = -1.5; t <= 1.5; t += 1) { g.beginPath(); g.moveTo(fcx + t * w * 0.42, top - 6); g.lineTo(fcx + t * w * 0.42, top + th); g.stroke(); }
+      if (d > 24) { g.fillStyle = "#d84a5c"; g.beginPath(); g.ellipse(fcx, top + d + 2, w * 0.45, d * 0.32, 0, 0, Math.PI * 2); g.fill(); }
+    });
   };
   if (habla > 0) bocaHabla(); else boca();
   if (r.bigote) { shape([[fcx, my - 22], [fcx - 46, my - 12], [fcx - 54, my - 26], [fcx - 20, my - 36]], r.pelo ?? INK, 0); shape([[fcx, my - 22], [fcx + 46, my - 12], [fcx + 54, my - 26], [fcx + 20, my - 36]], r.pelo ?? INK, 0); }
