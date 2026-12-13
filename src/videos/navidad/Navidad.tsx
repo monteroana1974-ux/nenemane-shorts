@@ -283,7 +283,11 @@ const Escena: React.FC<{ toma: Toma; d: number }> = ({ toma, d }) => {
     for (let i = fi; i < fxs.length; i++) fxs[i].mesh.visible = false;
     pool.flush(); for (let i = 0; i < ai; i++) actors[i].bind(); for (let i = 0; i < fi; i++) fxs[i].bind();
   }
-  React.useEffect(() => { invalidate(); gl.render(scene, camera); });
+  // cada cuadro espera a que la escena esté pintada antes de la captura (evita cuadros a medio dibujar o del cuadro anterior)
+  React.useLayoutEffect(() => {
+    const hd = delayRender("cuadro " + f); invalidate(); gl.render(scene, camera);
+    requestAnimationFrame(() => { gl.render(scene, camera); requestAnimationFrame(() => continueRender(hd)); });
+  });
   return (<>{mesh && <primitive object={mesh} />}<primitive object={root} /><primitive object={luz} /></>);
 };
 
@@ -362,7 +366,7 @@ export const Navidad: React.FC = () => {
         return (
           <Sequence key={i} from={tm.a} durationInFrames={b - tm.a}>
             <AbsoluteFill style={tm.filtro ? { filter: tm.filtro } : undefined}>
-              <ThreeCanvas width={1080} height={1920} {...(dpr() ? { dpr: dpr() } : {})} flat linear={false} camera={{ fov: 50 }} gl={{ antialias: true }}><Escena toma={tm} d={b - tm.a} /></ThreeCanvas>
+              <ThreeCanvas width={1080} height={1920} {...(dpr() ? { dpr: dpr() } : {})} flat linear={false} camera={{ fov: 50 }} gl={{ antialias: true, preserveDrawingBuffer: true }}><Escena toma={tm} d={b - tm.a} /></ThreeCanvas>
             </AbsoluteFill>
           </Sequence>
         );

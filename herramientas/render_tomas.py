@@ -11,7 +11,7 @@ ap.add_argument("lang", nargs="?", default="es")
 ap.add_argument("--dpr", type=float, default=0.6)
 ap.add_argument("--forzar", action="store_true", help="renderizar todas aunque estén en caché")
 ap.add_argument("--solo", default="", help="lista de cuadros de inicio de toma que se fuerzan")
-ap.add_argument("--conc", type=int, default=2)
+ap.add_argument("--conc", type=int, default=1)  # con 2 pestañas el GL por software mezcla cuadros
 a = ap.parse_args()
 L = a.lang
 COMP = "src/videos/navidad/Navidad.tsx"
