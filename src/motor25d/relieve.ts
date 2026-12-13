@@ -43,8 +43,8 @@ const ease = (x: number) => { const u = Math.max(0, Math.min(1, x)); return 0.4 
  *  La toma va de A a B con un movimiento continuo (acercamiento por defecto): parte dolly real (paralaje),
  *  parte estrechar el objetivo. Se limita para no salirse de la imagen. */
 export type Encuadre = { x: number; y: number; z: number };
-export const camEncuadre = (A: Encuadre, B: Encuadre, u: number, f: number) => {
-  const t = ease(u);
+export const camEncuadre = (A: Encuadre, B: Encuadre, u: number, f: number, curva: (u: number) => number = ease) => {
+  const t = curva(u);
   const x = A.x + (B.x - A.x) * t, y = A.y + (B.y - A.y) * t, z = A.z + (B.z - A.z) * t;
   const vh = PH / z, vw = vh * 1080 / 1920;
   const cx = Math.max(-PW / 2 + vw / 2, Math.min(PW / 2 - vw / 2, (x / IW - 0.5) * PW));

@@ -19,12 +19,29 @@ import { burro, oveja, bebe, hoguera, pergamino, dormido, resplandor, mesa, puer
 import { W, TINTA } from "../../motor2d/base";
 import { MARIA, JOSE, GABRIEL, ANGEL, AUGUSTO, PASTOR, GENTE } from "./elenco";
 import TL_ES from "../../../datos/navidad_es.json";
+import BOCA_ES from "../../../datos/boca_navidad_es.json";
 
 type TLt = typeof TL_ES;
 const idioma = () => ((getInputProps() as { lang?: string }).lang === "en" ? "en" : "es");
 const TL: TLt = TL_ES;
 const FPS = 30, BPM = TL.bpm, BEAT = FPS * 60 / BPM;
 const hh = (i: number, s = 0) => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
+// quién habla en cada frase entre comillas (la boca sigue el volumen de la voz, con un cuadro de adelanto)
+const HABLAN: [number, number, string][] = [[489, 701, "gabriel"], [734, 771, "maria"], [827, 1111, "gabriel"], [1148, 1176, "maria"], [1381, 1407, "gabriel"], [2705, 2832, "gabriel"], [2948, 3084, "angel"]];
+const BOCA: number[] = BOCA_ES;
+const hablaEn = (f: number, key: string) => {
+  const h = HABLAN.find(([a, b, k]) => f >= a - 1 && f <= b && key.startsWith(k)); if (!h) return 0;
+  const v = BOCA[Math.min(BOCA.length - 1, f + 1)] ?? 0; return v < 0.2 ? 0.01 : v < 0.45 ? 0.3 : v < 0.75 ? 0.6 : 0.9;
+};
+// parpadeos como Rick: cada 0,5-2,3 s, 4 cuadros (medio, cerrado, cerrado, medio)
+const parpadeoEn = (f: number, i: number) => {
+  let t = Math.floor(hh(i, 11) * 40);
+  for (let k = 0; t <= f; k++) { if (f - t < 4) return f - t === 0 || f - t === 3 ? 0.5 : 1; t += 15 + Math.floor(hh(i * 31 + k, 5) * 54); }
+  return 0;
+};
+// cámara como Rick: tras el corte se desliza con una curva suave de ida y vuelta (~24 cuadros), «aterriza» y sigue acercándose despacio
+const sm5 = (x: number) => { const u = Math.max(0, Math.min(1, x)); return u * u * u * (u * (6 * u - 15) + 10); };
+const curvaRick = (d: number) => (u: number) => { const n = u * d, g = Math.min(24, d * 0.45); return n < g ? 0.72 * sm5(n / g) : 0.72 + 0.28 * (n - g) / Math.max(1, d - g); };
 const sm = (x: number) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
 
 // ---------------- luz de cada fondo ----------------
@@ -70,7 +87,7 @@ const rot = (c: Ctx, key: string, txt: string, col: string, f0: number, px: numb
   c.f >= f0 ? [O(key, txt.length <= 1 ? 256 : 512, 256, rotulo(txt, col), px, py, w * pop(c, f0), w * (txt.length <= 1 ? 1 : 0.5) * pop(c, f0), d)] : [];
 
 // reparto en escena
-const maria = (c: Ctx, px: number, py: number, m: MunecoOpts, base = 300, extra: Partial<Persona> = {}) => M(c, "maria", MARIA, px, py, base, { parpadeo: 0, ...m }, 1, extra);
+const maria = (c: Ctx, px: number, py: number, m: MunecoOpts, base = 300, extra: Partial<Persona> = {}) => M(c, "maria", MARIA, px, py, base, m, 1, extra);
 const jose = (c: Ctx, px: number, py: number, m: MunecoOpts, base = 320, extra: Partial<Persona> = {}) => M(c, "jose", JOSE, px, py, base, m, 2, extra);
 const gabriel = (c: Ctx, px: number, py: number, m: MunecoOpts, f0: number, base = 330, extra: Partial<Persona> = {}) => {
   const k = aparece(c, f0, 12);
@@ -119,7 +136,7 @@ const TOMAS: Toma[] = [
   // Será grande, y su reino no tendrá fin».
   T(619, "cielo2", { x: 720, y: 1000, z: 1.25 }, { x: 760, y: 640, z: 2.0 }),
   // María preguntó: «¿Cómo será eso?».
-  T(708, "nazaret_casa", { x: 480, y: 1690, z: 2.8 }, { x: 480, y: 1680, z: 3.3 }, (c) => [maria(c, 470, 2080, { gesto: "duda", pose: "manosJuntas", mira: 1, inclina: -8 }), ...rot(c, "preg", "?", "#ffe14d", 734, 640, 1560, 150, 0.34)]),
+  T(708, "nazaret_casa", { x: 480, y: 1720, z: 2.3 }, { x: 480, y: 1710, z: 2.7 }, (c) => [maria(c, 470, 2080, { gesto: "duda", pose: "manosJuntas", mira: 1, inclina: -8 }), ...rot(c, "preg", "?", "#ffe14d", 734, 640, 1560, 150, 0.34)]),
   // Y el ángel le contestó: «La fuerza del Altísimo te cubrirá con su sombra; por eso el Santo que va a nacer será llamado Hijo de Dios.
   T(778, "nazaret_casa", { x: 740, y: 1720, z: 1.2 }, { x: 760, y: 1700, z: 1.5 }, (c) => [maria(c, 470, 2080, { gesto: "normal", pose: "manosJuntas", mira: 1 }), ...gabriel(c, 1030, 2000, { gesto: "sonrisa", pose: "brazosAbiertos" }, 0)]),
   T(825, "nazaret_casa", { x: 480, y: 1660, z: 2.2 }, { x: 480, y: 1650, z: 2.9 }, (c) => [brillo(c, "brM", 470, 1650, 900 * (0.5 + 0.5 * aparece(c, 830, 40)), 0.33, 0.7), maria(c, 470, 2080, { gesto: "ojosCerrados", pose: "manosJuntas" })]),
@@ -207,7 +224,7 @@ const Escena: React.FC<{ toma: Toma; d: number }> = ({ toma, d }) => {
   const pool = useMemo(() => new Pool(), []), root = useMemo(() => new THREE.Group(), []);
   const actors = useMemo(() => [] as Actor[], []), fxs = useMemo(() => [] as Fx[], []);
   const luz = useMemo(() => { const g = new THREE.Group(); const s = new THREE.DirectionalLight("#ffffff", 2.4); s.position.set(-3, 6, 8); g.add(s, s.target, new THREE.HemisphereLight("#ffffff", "#806070", 0.4)); return g; }, []);
-  const cam = camera as THREE.PerspectiveCamera, c = camEncuadre(toma.A, toma.B, u, f);
+  const cam = camera as THREE.PerspectiveCamera, c = camEncuadre(toma.A, toma.B, u, f, curvaRick(d));
   cam.position.copy(c.pos); cam.lookAt(c.look); cam.fov = c.fov; cam.near = 0.05; cam.far = 200; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); cam.layers.enable(NOINK);
   if (prof) { // que nunca se vea el negro de fuera del fondo: el suelo cercano «se encoge» al acercar la cámara; si el borde entra en cuadro, subimos/movemos la cámara lo justo
     const bordes: [number, number][] = [[0.0005, 0.9995], [0.5, 0.9995], [0.9995, 0.9995], [0.0005, 0.0005], [0.5, 0.0005], [0.9995, 0.0005], [0.0005, 0.5], [0.9995, 0.5]];
@@ -237,7 +254,7 @@ const Escena: React.FC<{ toma: Toma; d: number }> = ({ toma, d }) => {
         const w = mundo(p.px, p.py, prof, p.dOv), s = (p.alto / IH) * PH * w.k / 1.68, dist = cam.position.distanceTo(w.p);
         if (dist < 0.15) continue;
         const [tw, th, tk] = tier(dist / s * 0.9 * (cam.fov / 50));
-        const mo: MunecoOpts = { parpadeo: (f + p.i * 23) % 80 < 3 ? 1 : 0, ...p.m };
+        const mo: MunecoOpts = { parpadeo: parpadeoEn(f, p.i), ...p.m }; const hb = hablaEn(f, p.key); if (hb) mo.habla = hb;
         const ro = p.r, esp = !!p.espejo;
         st.places.push({ key: `${p.key}|${esp ? "e" : ""}${JSON.stringify(mo)}`, x: w.p.x, y: w.p.y, z: w.p.z, size: [tw, th, tk], scale: s,
           draw: (pp) => { if (esp) { pp.g.save(); pp.g.translate(600, 0); pp.g.scale(-1, 1); } muneco(pp, ro, mo); if (esp) pp.g.restore(); } });

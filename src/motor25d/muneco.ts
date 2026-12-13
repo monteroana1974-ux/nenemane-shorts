@@ -29,11 +29,11 @@ export type Ropa = {
 };
 export type Gesto = "normal" | "sonrisa" | "risa" | "sorpresa" | "susto" | "enfado" | "dientes" | "duda" | "nervioso" | "chulo" | "triste" | "grito" | "ojosCerrados";
 export type Pose = "quieto" | "anda" | "baila" | "brazosArriba" | "manosCabeza" | "sostiene" | "senala" | "brazosCruzados" | "puno" | "manosJuntas" | "brazosAbiertos" | "llama" | "alto";
-export type MunecoOpts = { gesto?: Gesto; pose?: Pose; fase?: number; mira?: number; parpadeo?: number; luz?: number; sudor?: boolean; rubor?: boolean; inclina?: number; giro?: number; espaldas?: boolean };
+export type MunecoOpts = { gesto?: Gesto; pose?: Pose; fase?: number; mira?: number; parpadeo?: number; luz?: number; sudor?: boolean; rubor?: boolean; inclina?: number; giro?: number; espaldas?: boolean; habla?: number };
 
 export const muneco = (p: Pen, r: Ropa, o: MunecoOpts = {}) => {
   const g = p.g;
-  const { gesto = "normal", pose = "quieto", fase = 0, mira = 0, parpadeo = 0, sudor = false, rubor = false, inclina = 0, giro = 0, espaldas = false } = o;
+  const { gesto = "normal", pose = "quieto", fase = 0, mira = 0, parpadeo = 0, sudor = false, rubor = false, inclina = 0, giro = 0, espaldas = false, habla = 0 } = o;
   const two = Math.PI * 2;
   // proporciones
   const sole = 975, legL = 265, torH = 215, torW = 178, headR = 122;
@@ -221,7 +221,8 @@ export const muneco = (p: Pen, r: Ropa, o: MunecoOpts = {}) => {
   const ojoPunto = (x: number) => { p.ell(x + mx, ey, 9, 13, INK, 0); p.dot(x + mx - 3, ey - 5, 3, "#ffffff"); };
   const ojoGrande = (x: number) => { p.ell(x, ey, 22, 25, "#ffffff", 6); p.ell(x + mx * 1.4, ey + 2, 10, 12, INK, 0); p.dot(x + mx * 1.4 - 3, ey - 3, 3, "#ffffff"); };
   const ojoCerrado = (x: number, arriba = true) => p.arc(x, ey + (arriba ? 6 : -4), 17, 11, arriba ? 200 : 20, arriba ? 340 : 160, 7);
-  const parpa = parpadeo > 0.5 && gesto !== "risa" && gesto !== "ojosCerrados";
+  const parpa = parpadeo > 0.75 && gesto !== "risa" && gesto !== "ojosCerrados";
+  const medio = parpadeo > 0.25 && !parpa && gesto !== "risa" && gesto !== "ojosCerrados";   // parpadeo con cuadro intermedio (medio cerrado)
   // cejas
   const ceja = (x: number, lado: number, tipo: string) => {
     const y = ey - 42;
@@ -241,6 +242,7 @@ export const muneco = (p: Pen, r: Ropa, o: MunecoOpts = {}) => {
   // ojos
   for (const [x, lado] of [[fcx - ex, -1], [fcx + ex, 1]] as const) {
     if (parpa) { ojoCerrado(x, false); continue; }
+    if (medio) { p.ell(x + mx, ey + 4, 9, 7, INK, 0); p.stroke([[x - 16, ey - 2], [x + 16, ey - 2]], 6); continue; }
     if (gesto === "risa" || gesto === "ojosCerrados") ojoCerrado(x, true);
     else if (gesto === "sorpresa" || gesto === "susto") ojoGrande(x);
     else if (gesto === "chulo") { ojoPunto(x); p.stroke([[x - 14, ey - 6], [x + 14, ey - 6]], 7); }
@@ -280,7 +282,15 @@ export const muneco = (p: Pen, r: Ropa, o: MunecoOpts = {}) => {
     shape([[fcx, my - 22], [fcx - 46, my - 12], [fcx - 52, my - 28], [fcx - 16, my - 34]], r.barba, 0); shape([[fcx, my - 22], [fcx + 46, my - 12], [fcx + 52, my - 28], [fcx + 16, my - 34]], r.barba, 0);
     p.arc(fcx - 30, my + 40, 10, 8, 20, 160, 3, "rgba(255,255,255,0.2)"); p.arc(fcx + 26, my + 54, 10, 8, 20, 160, 3, "rgba(255,255,255,0.2)");
   }
-  boca();
+  // boca que habla: forma según el volumen de la voz (cerrada, entreabierta, abierta con dientes, muy abierta con lengua)
+  const bocaHabla = () => {
+    const a = habla;
+    if (a < 0.2) { p.stroke([[fcx - 20, my], [fcx + 20, my]], 8); return; }
+    if (a < 0.45) { shape(elp(fcx, my + 2, 22, 9, 20), "#5a1a26", 7); return; }
+    if (a < 0.75) { shape(elp(fcx, my + 4, 28, 17, 24), "#5a1a26", 7); shape([[fcx - 20, my - 9], [fcx + 20, my - 9], [fcx + 16, my - 3], [fcx - 16, my - 3]], "#ffffff", 0); return; }
+    shape(elp(fcx, my + 6, 32, 26, 26), "#5a1a26", 7); shape([[fcx - 22, my - 15], [fcx + 22, my - 15], [fcx + 18, my - 8], [fcx - 18, my - 8]], "#ffffff", 0); p.ell(fcx, my + 22, 16, 8, "#e06070", 0);
+  };
+  if (habla > 0) bocaHabla(); else boca();
   if (r.bigote) { shape([[fcx, my - 22], [fcx - 46, my - 12], [fcx - 54, my - 26], [fcx - 20, my - 36]], r.pelo ?? INK, 0); shape([[fcx, my - 22], [fcx + 46, my - 12], [fcx + 54, my - 26], [fcx + 20, my - 36]], r.pelo ?? INK, 0); }
   if (sudor) { shape([[fcx + headR * 0.78, hcy - 44], [fcx + headR * 0.7, hcy - 10], [fcx + headR * 0.86, hcy - 8]], "#7fd0ff", 4); }
 

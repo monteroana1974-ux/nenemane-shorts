@@ -1,5 +1,5 @@
 """Mezcla del especial de Navidad: voz recortada + «Cristo Redentor» con el golpe fuerte (349,6 s del tema) en «nació Jesús»
-+ un soplo muy suave en cada corte. Uso: python3 mezcla_navidad.py es|en"""
++ cortes limpios (sin soplos, como Rick). Uso: python3 mezcla_navidad.py es|en [--soplos]"""
 import json, re, subprocess, sys, os, numpy as np, soundfile as sf
 L = sys.argv[1] if len(sys.argv) > 1 else "es"
 SR = 48000
@@ -17,7 +17,7 @@ def soplo(dur, f0, f1):
         f = f0 + (f1 - f0) * (i / n); r = 0.985; th = 2 * np.pi * f / SR
         yy = x[i] + 2 * r * np.cos(th) * y1 - r * r * y2; y2, y1 = y1, yy; y[i] = yy
     y = y * np.sin(np.pi * np.linspace(0, 1, n)) ** 2; return y / (np.max(np.abs(y)) + 1e-9)
-for k, c in enumerate(cortes):
+for k, c in enumerate(cortes if "--soplos" in sys.argv else []):
     if abs(c / 30 - DROP) < 0.3: continue
     w = soplo(0.4, 400 + 200 * (k % 3), 1800 + 300 * (k % 2)) * 0.1
     i = int(max(0, c / 30 - 0.2) * SR); fx[i:i + len(w)] += w[: len(fx) - i]
