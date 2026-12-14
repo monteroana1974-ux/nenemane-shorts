@@ -287,22 +287,20 @@ export const muneco = (p: Pen, r: Ropa, o: MunecoOpts = {}) => {
   const bocaHabla = () => {
     const k = habla, f = bocaForma || "e";
     if (f === "m") { p.arc(fcx, my - 14, 30, 14, 20, 160, 8); return; }
-    if (f === "f") { shape([[fcx - 26, my - 10], [fcx + 26, my - 10], [fcx + 24, my + 4], [fcx - 24, my + 4]], "#fbf8f0", 6); p.stroke([[fcx - 22, my + 9], [fcx + 22, my + 9]], 6); return; }
+    if (f === "f") { p.stroke([[fcx - 22, my - 4], [fcx + 22, my - 4]], 8); return; }
     if (f === "o" || f === "u") {
-      const rx = f === "o" ? 20 : 13, ry = (f === "o" ? 24 : 15) * (0.5 + 0.5 * k), poly = elp(fcx, my + 4, rx, ry, 28);
-      shape(poly, "#1f1a2c", 7); p.clip(poly, () => { g.fillStyle = "#fbf8f0"; g.fillRect(fcx - rx, my + 4 - ry - 2, rx * 2, Math.min(8, ry * 0.45) + 2); });
+      const rx = f === "o" ? 16 : 11, ry = (f === "o" ? 19 : 12) * (0.5 + 0.5 * k), poly = elp(fcx, my + 4, rx, ry, 28);
+      shape(poly, "#1f1a2c", 7);
       return;
     }
-    const w = f === "a" ? 40 : f === "rest" ? 28 : 44, d = (f === "a" ? 44 : f === "rest" ? 12 : 28) * (0.45 + 0.55 * k), top = my - 10;
+    const w = f === "a" ? 30 : f === "rest" ? 20 : 32, d = (f === "a" ? 30 : f === "rest" ? 9 : 18) * (0.45 + 0.55 * k), top = my - 10;
     const poly: P2[] = [];
     for (let t = 0; t <= 12; t++) { const u = t / 6 - 1; poly.push([fcx + w * u, top - 3 * (1 - u * u) + 6 * u * u]); }
     for (let t = 12; t >= 0; t--) { const u = t / 6 - 1; poly.push([fcx + w * u * 0.96, top + 6 * u * u + d * (1 - u * u)]); }
     shape(poly, "#1f1a2c", 7);
     p.clip(poly, () => {
-      const th = Math.min(11, d * 0.4);
-      g.fillStyle = "#fbf8f0"; g.fillRect(fcx - w, top - 6, w * 2, th + 6);
-      g.strokeStyle = "rgba(31,26,44,0.55)"; g.lineWidth = 3;
-      for (let t = -1.5; t <= 1.5; t += 1) { g.beginPath(); g.moveTo(fcx + t * w * 0.42, top - 6); g.lineTo(fcx + t * w * 0.42, top + th); g.stroke(); }
+      // como Rick: al hablar, boca oscura pequeña; los dientes solo asoman en las aes más fuertes
+      if (f === "a" && k > 0.9) { const th = Math.min(7, d * 0.25); g.fillStyle = "#fbf8f0"; g.fillRect(fcx - w * 0.6, top - 6, w * 1.2, th + 6); }
       if (d > 24) { g.fillStyle = "#d84a5c"; g.beginPath(); g.ellipse(fcx, top + d + 2, w * 0.45, d * 0.32, 0, 0, Math.PI * 2); g.fill(); }
     });
   };
