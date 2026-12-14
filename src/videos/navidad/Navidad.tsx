@@ -223,7 +223,7 @@ const TOMAS: Toma[] = [
   T(2654, "cielo", { x: 720, y: 1250, z: 2.0 }, { x: 720, y: 1240, z: 2.5 }, (c) => [...gabriel(c, 720, 1500, { gesto: "sonrisa", pose: "brazosAbiertos" }, 0, 360, { dOv: 0.25, vuela: true })]),
   T(2732, "establo", { x: 880, y: 1340, z: 2.6 }, { x: 880, y: 1330, z: 3.3 }, (c) => [nino(c, ...BEBE_EST, 270)]),
   // Y de pronto, el cielo se llenó de ángeles que cantaban: «Gloria a Dios en el cielo, y en la tierra paz a los hombres de buena voluntad».
-  T(2839, "cielo2", { x: 720, y: 1350, z: 1.2 }, { x: 720, y: 1500, z: 1.0 }, (c) => [...coro(c, 2846), ...pastores(c, () => ({ gesto: "sorpresa", pose: "quieto", mira: 0 }), 280)]),
+  T(2839, "cielo2", { x: 720, y: 1350, z: 1.25 }, { x: 720, y: 1430, z: 1.08 }, (c) => [...coro(c, 2846), ...pastores(c, () => ({ gesto: "sorpresa", pose: "quieto", mira: 0 }), 280)]),
   T(2946, "cielo2", { x: 720, y: 950, z: 1.7 }, { x: 720, y: 700, z: 2.3 }, (c) => [...coro(c, 0)]),
   T(2987, "cielo2", { x: 720, y: 1700, z: 1.6 }, { x: 720, y: 1500, z: 1.15 }, (c) => [...coro(c, 0), ...pastores(c, (i) => ({ gesto: "risa", pose: i === 1 ? "brazosArriba" : "manosJuntas", fase: fase(c, 0.5, i * 0.3), rubor: true }), 280)]),
   T(3042, "cielo2", { x: 720, y: 900, z: 1.35 }, { x: 720, y: 1300, z: 1.0 }, (c) => [...coro(c, 0)]),
