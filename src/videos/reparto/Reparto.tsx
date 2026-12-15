@@ -25,6 +25,12 @@ export const HOJAS: Record<string, { titulo: string; v: V[] }> = {
     { n: "B · mayor, con canas", r: JOSE_M, o: { gesto: "sonrisa" } },
     { n: "B · mayor, preocupado", r: JOSE_M, o: { gesto: "duda", pose: "brazosCruzados" } },
   ] },
+  andando: { titulo: "De lado: la cara mira hacia donde andan", v: [
+    { n: "María → derecha", r: { ...MARIA, epoca: { ...MARIA.epoca, embarazada: true } }, o: { gesto: "normal", pose: "anda", fase: 0.15, giro: 0.8, mira: 1 } },
+    { n: "María ← izquierda", r: { ...MARIA, epoca: { ...MARIA.epoca, embarazada: true } }, o: { gesto: "sonrisa", pose: "anda", fase: 0.65, giro: -0.8, mira: -1 } },
+    { n: "José → derecha", r: { ...JOSE_J, cayado: true, epoca: { ...JOSE_J.epoca, herramientas: false } }, o: { gesto: "normal", pose: "anda", fase: 0.15, giro: 0.8, mira: 1 } },
+    { n: "Gabriel ← izquierda", r: GABRIEL_SH, o: { gesto: "sonrisa", pose: "quieto", giro: -0.8, mira: -1 } },
+  ] },
   gabriel: { titulo: "Gabriel (estilo Rick, sencillo)", v: [
     { n: "A · con aro de luz", r: GABRIEL, o: { gesto: "sonrisa", pose: "brazosAbiertos" } },
     { n: "B · sin aro, solo brillo", r: GABRIEL_SH, o: { gesto: "sonrisa", pose: "brazosAbiertos" } },
