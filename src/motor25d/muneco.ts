@@ -293,8 +293,9 @@ export const muneco = (p: Pen, r: Ropa, o: MunecoOpts = {}) => {
   // estilo época: de lado la cara mira hacia donde va (tres cuartos): rasgos desplazados, ojos más juntos y nariz asomando por el perfil
   const tres = !!r.epoca && Math.abs(giro) > 0.15, gs = Math.sign(giro);
   const fcx = hcx + giro * (r.epoca ? 85 : 50);
-  if (tres && !espaldas && !tela) { const nx = hcx + gs * headR * 0.93, ny = hcy + 14;
-    shape(elp(nx, ny, 20, 16, 24), "#fbfbf8", OL); p.ell(nx - gs * 12, ny, 16, 20, "#fbfbf8", 0); }
+  // nariz de perfil: solo una pequeña en los hombres con barba (Ana: sin nariz en María ni en el ángel)
+  if (tres && !espaldas && !tela && r.barba) { const nx = hcx + gs * headR * 0.95, ny = hcy + 16;
+    shape(elp(nx, ny, 11, 9, 20), "#fbfbf8", OL - 1); p.ell(nx - gs * 8, ny, 9, 12, "#fbfbf8", 0); }
   if (!espaldas) {
   if (rubor) { p.ell(fcx - 64, hcy + 30, 22, 12, "rgba(240,110,120,0.45)", 0); p.ell(fcx + 64, hcy + 30, 22, 12, "rgba(240,110,120,0.45)", 0); }
 
