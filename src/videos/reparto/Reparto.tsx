@@ -11,6 +11,10 @@ const GABRIEL: Ropa = { camisa: "#fbfaf5", pantalon: "#fbfaf5", tunica: "#fbfaf5
 const GABRIEL_SH: Ropa = { ...GABRIEL, halo: false };
 const GABRIEL_OS: Ropa = { ...GABRIEL, pelo: "#5a3a22", epoca: { ...GABRIEL.epoca, semilla: 4 } };
 
+const AUG_A: Ropa = { camisa: "#f4efe2", pantalon: "#f4efe2", tunica: "#f4efe2", manto: "#7a2a7a", laurel: true, sombrero: "pelo", pelo: "#3a2a20", zapatos: "#8a5a30", epoca: { ancho: 1.18, banda: "#7a2a7a", semilla: 6 } };
+const AUG_B: Ropa = { ...AUG_A, tunica: "#7a2a7a", camisa: "#7a2a7a", manto: "#f2d27a", pelo: "#c9a06b", epoca: { ancho: 1.05, banda: "#f2d27a", semilla: 7 } };
+const ESCRIBA: Ropa = { camisa: "#c9b48a", pantalon: "#c9b48a", tunica: "#c9b48a", fajin: "#6a4a2a", sombrero: "pelo", pelo: "#5a4a3a", zapatos: "#5a3a22", epoca: { ancho: 1.05, calvo: true, tablilla: true, semilla: 8 } };
+const SOLDADO: Ropa = { camisa: "#b0352a", pantalon: "#b0352a", tunica: "#b0352a", sombrero: "nada", zapatos: "#5a3a22", epoca: { ancho: 1.0, corta: true, armadura: true, casco: "#c9a64a", lanza: true, semilla: 9 } };
 type V = { r: Ropa; o: MunecoOpts; n: string };
 export const HOJAS: Record<string, { titulo: string; v: V[] }> = {
   maria: { titulo: "María", v: [
@@ -30,6 +34,12 @@ export const HOJAS: Record<string, { titulo: string; v: V[] }> = {
     { n: "María ← izquierda", r: { ...MARIA, epoca: { ...MARIA.epoca, embarazada: true } }, o: { gesto: "sonrisa", pose: "anda", fase: 0.65, giro: -0.8, mira: -1 } },
     { n: "José → derecha", r: { ...JOSE_J, cayado: true, epoca: { ...JOSE_J.epoca, herramientas: false } }, o: { gesto: "normal", pose: "anda", fase: 0.15, giro: 0.8, mira: 1 } },
     { n: "Gabriel ← izquierda", r: GABRIEL_SH, o: { gesto: "sonrisa", pose: "quieto", giro: -0.8, mira: -1 } },
+  ] },
+  roma: { titulo: "Augusto, el escriba y el soldado", v: [
+    { n: "Augusto A · toga blanca", r: AUG_A, o: { gesto: "chulo", pose: "senala" } },
+    { n: "Augusto B · túnica morada", r: AUG_B, o: { gesto: "chulo", pose: "brazosCruzados" } },
+    { n: "Escriba del censo", r: ESCRIBA, o: { gesto: "duda", pose: "sostiene" } },
+    { n: "Soldado romano", r: SOLDADO, o: { gesto: "enfado", pose: "quieto" } },
   ] },
   gabriel: { titulo: "Gabriel (estilo Rick, sencillo)", v: [
     { n: "A · con aro de luz", r: GABRIEL, o: { gesto: "sonrisa", pose: "brazosAbiertos" } },
