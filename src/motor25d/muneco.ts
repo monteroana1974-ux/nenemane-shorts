@@ -142,7 +142,7 @@ export const muneco = (p: Pen, r: Ropa, o: MunecoOpts = {}) => {
     const W = 104 * EA * (1 - 0.12 * Math.min(1, Math.abs(giro))), top = torTop - 6, sw = pose === "anda" ? Math.sin(two * fase) * 6 : 0, bel = E.embarazada ? 1 : 0, bs = dir === 0 ? 1 : dir;
     const lado = (s0: number): P2[] => { const o: P2[] = []; for (let k = 0; k <= 24; k++) { const t = k / 24, y = top + 48 + t * (hem - top - 48);
       let w = W * (0.74 + 0.3 * Math.sin(Math.min(1, t * 1.5) * Math.PI / 2)) + Math.sin(t * Math.PI) * 6;
-      if (bel) w += (dir === 0 ? 24 : s0 === bs ? 50 : 6) * Math.exp(-(((t - 0.34) / 0.16) ** 2));
+      // embarazo: sin bulto en la silueta, solo la curvita gris (Ana)
       o.push([cx + s0 * w + sw * t, y]); } return o; };
     const sil: P2[] = [];
     for (let k = 0; k <= 16; k++) { const a = Math.PI * (1 + k / 16); sil.push([cx + Math.cos(a) * W * 0.74, top + 48 + Math.sin(a) * 58]); }
@@ -183,7 +183,6 @@ export const muneco = (p: Pen, r: Ropa, o: MunecoOpts = {}) => {
         g.strokeStyle = "rgba(20,10,40,0.5)"; g.lineWidth = 4; g.stroke();
       }
       if (bel) { const by = top + 48 + 0.34 * (hem - top - 48), bx = cx + (dir === 0 ? 0 : dir * 26);
-        const gb = g.createRadialGradient(bx - 20, by - 26, 8, bx, by, 110); gb.addColorStop(0, "rgba(255,255,255,0.45)"); gb.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gb; g.fillRect(bx - 120, by - 120, 240, 240);
         g.strokeStyle = "rgba(20,10,40,0.35)"; g.lineWidth = 6; g.beginPath(); g.ellipse(bx, by - 6, 72, 64, 0, Math.PI * 0.15, Math.PI * 0.85); g.stroke(); }
       if (E.banda) { g.fillStyle = E.banda; g.fillRect(cx - 260, hem - 26, 520, 22); }
       void base;
@@ -476,8 +475,7 @@ export const muneco = (p: Pen, r: Ropa, o: MunecoOpts = {}) => {
     shape(banda, tela, OL);
     g.strokeStyle = "rgba(255,255,255,0.28)"; g.lineWidth = 5; g.beginPath(); g.ellipse(hcx, hcy - headR * 0.05, headR * 1.02, headR * 1.02, 0, Math.PI * 1.2, Math.PI * 1.5); g.stroke();
     if (r.panuelo) p.arc(hcx, hcy - headR * 0.55, headR * 0.98, headR * 0.3, 195, 345, 11, "#3a2414");
-    if (Math.abs(giro) > 0.15) { const gs2 = Math.sign(giro), nx = hcx + co + gs2 * headR * 0.84, ny = hcy + 28; // nariz asomando por el borde de la capucha
-      shape(elp(nx, ny, 17, 14, 24), "#fbfbf8", OL); p.ell(nx - gs2 * 11, ny, 14, 17, "#fbfbf8", 0); }
+    // con capucha no asoma la nariz (Ana): basta con desplazar la cara
   } else if (tela && !espaldas) {
     p.clip(head, () => { g.fillStyle = tela; g.beginPath(); g.ellipse(hcx, hcy - headR * 0.62, headR * 1.1, headR * 0.5, 0, Math.PI, Math.PI * 2); g.lineTo(hcx + headR * 1.1, hcy - headR * 0.4); g.lineTo(hcx - headR * 1.1, hcy - headR * 0.4); g.fill(); });
     shape([[hcx - headR * 1.02, hcy - headR * 0.42], [hcx - headR * 0.9, hcy - headR * 0.9], [hcx, hcy - headR * 1.12], [hcx + headR * 0.9, hcy - headR * 0.9], [hcx + headR * 1.02, hcy - headR * 0.42], [hcx + headR * 0.86, hcy - headR * 0.3], [hcx, hcy - headR * 0.5], [hcx - headR * 0.86, hcy - headR * 0.3]], tela, 7);
