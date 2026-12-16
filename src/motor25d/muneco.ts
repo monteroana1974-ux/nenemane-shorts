@@ -27,7 +27,7 @@ export type Ropa = {
   // corona de laurel (emperador), alas y aureola (ángeles), cayado (pastores)
   tunica?: string; fajin?: string; manto?: string; velo?: string; panuelo?: string; barba?: string; laurel?: boolean; alas?: string; halo?: boolean; cayado?: boolean;
   // estilo Rick para la Navidad: cuerpo de judía/barril sin rectas, la ropa dentro de un solo contorno, pies que apuntan hacia donde anda
-  epoca?: { cordero?: boolean; delantal?: string; turbante?: string; bigote?: string; bebe?: boolean; tablilla?: boolean; casco?: string; armadura?: boolean; lanza?: boolean; calvo?: boolean; ancho?: number; corta?: boolean; embarazada?: boolean; rayas?: string; piel?: string; herramientas?: boolean; brillo?: boolean; banda?: string; semilla?: number };
+  epoca?: { cantaro?: string; cesta?: boolean; cordero?: boolean; delantal?: string; turbante?: string; bigote?: string; bebe?: boolean; tablilla?: boolean; casco?: string; armadura?: boolean; lanza?: boolean; calvo?: boolean; ancho?: number; corta?: boolean; embarazada?: boolean; rayas?: string; piel?: string; herramientas?: boolean; brillo?: boolean; banda?: string; semilla?: number };
 };
 export type Gesto = "normal" | "sonrisa" | "risa" | "sorpresa" | "susto" | "enfado" | "dientes" | "duda" | "nervioso" | "chulo" | "triste" | "grito" | "ojosCerrados";
 export type Pose = "quieto" | "anda" | "baila" | "brazosArriba" | "manosCabeza" | "sostiene" | "senala" | "brazosCruzados" | "puno" | "manosJuntas" | "brazosAbiertos" | "llama" | "alto";
@@ -108,6 +108,8 @@ export const muneco = (p: Pen, r: Ropa, o: MunecoOpts = {}) => {
   type Brazo = { codo: P2; mano: P2 };
   const brazo = (lado: number): Brazo => {
     const [sx, sy] = hombro(lado), osc = Math.sin(two * fase) * lado;
+    if (r.epoca?.cesta) return { codo: [sx + lado * 34, sy + 95], mano: [cx + lado * 70, sy + 128] };
+    if (r.epoca?.cantaro && lado === (giro > 0.15 ? -1 : 1)) return { codo: [sx + lado * 40, sy + 70], mano: [sx + lado * 52, sy + 150] };
     if (r.epoca?.bebe || r.epoca?.cordero) return { codo: [sx + lado * 34, sy + 100], mano: [cx + (lado < 0 ? -6 : 54), sy + (lado < 0 ? 142 : 122)] };   // acuna al niño con las dos manos
     // brazos cruzados en época = manos en la cintura (los brazos cruzados con palitos quedaban raros)
     if (r.epoca && pose === "brazosCruzados") return { codo: [sx + lado * 78, sy + 66], mano: [cx + lado * WE * 0.98, sy + 140] };
@@ -535,6 +537,15 @@ export const muneco = (p: Pen, r: Ropa, o: MunecoOpts = {}) => {
   if (r.epoca?.bigote && !espaldas) { const bc = r.epoca.bigote, my = hcy + 52; for (const sd of [-1, 1]) shape([[fcx, my - 22], [fcx + sd * 46, my - 18], [fcx + sd * 58, my - 2], [fcx + sd * 40, my - 10], [fcx, my - 12]], bc, 5); }
   if (r.epoca?.bebe) { const bx = cx + 6, by = torTop + 140; // niño en brazos
     g.save(); g.translate(bx, by); g.rotate(-0.25); shape(elp(0, 0, 70, 38, 30), "#e8dcc4", 6); shape(elp(-48, -6, 30, 30, 24), "#fbfbf8", 6); p.dot(-56, -10, 4, INK); p.dot(-42, -10, 4, INK); p.arc(-49, 2, 8, 5, 20, 160, 4); g.restore(); }
+  if (r.epoca?.cantaro) { const jl = giro > 0.15 ? -1 : 1, b = brazo(jl), [jx0, jy] = b.mano, jx = jl > 0 ? jx0 : jx0 - 60, jc = r.epoca.cantaro; // cántaro apoyado en la cadera, cogido por el asa
+    const jar: P2[] = []; for (let k = 0; k <= 24; k++) { const t = k / 24, a = t * two; jar.push([jx + 30 + Math.cos(a) * 54 * (0.7 + 0.3 * Math.sin(a + 1.2) ** 2), jy + 48 + Math.sin(a) * 64]); }
+    shape(jar, jc, 6); shape([[jx + 14, jy - 14], [jx + 46, jy - 14], [jx + 42, jy - 30], [jx + 18, jy - 30]], mix(jc, "#000000", 0.15), 5);
+    p.arc(jx + 30, jy + 34, 34, 12, 20, 160, 5, "rgba(255,255,255,0.35)"); }
+  if (r.epoca?.cesta) { const by = torTop + 168; // cesta con panes
+    for (const [dx, dy] of [[-40, -18], [0, -26], [40, -18], [-18, -34], [22, -38]]) shape(elp(cx + dx, by + dy, 24, 14, 16), "#d9a35a", 5);
+    const cs: P2[] = [[cx - 86, by - 20], [cx + 86, by - 20], [cx + 70, by + 40], [cx - 70, by + 40]]; shape(cs, "#b0854a", 7);
+    p.clip(cs, () => { g.strokeStyle = "rgba(60,35,15,0.45)"; g.lineWidth = 4; for (let k = -90; k < 90; k += 18) { g.beginPath(); g.moveTo(cx + k, by - 20); g.lineTo(cx + k + 20, by + 40); g.stroke(); } });
+  }
   if (r.epoca?.cordero) { const bx = cx + 4, by = torTop + 132; // corderito en brazos
     for (let k = 0; k < 9; k++) { const a = (k / 9) * two; shape(elp(bx + 8 + Math.cos(a) * 46, by + Math.sin(a) * 26, 22, 20, 16), "#f4f0e6", 5); }
     shape(elp(bx + 8, by, 50, 30, 24), "#f4f0e6", 0);

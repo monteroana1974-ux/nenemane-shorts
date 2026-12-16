@@ -3,6 +3,7 @@ import React, { useEffect, useRef } from "react";
 import { AbsoluteFill, delayRender, continueRender } from "remotion";
 import { Pen } from "../../motor3d/toon";
 import { muneco, Ropa, MunecoOpts } from "../../motor25d/muneco";
+import { oveja } from "../../motor25d/belen";
 
 const MARIA: Ropa = { camisa: "#efe6d2", pantalon: "#efe6d2", tunica: "#efe6d2", fajin: "#c9a06b", velo: "#3f6fb5", zapatos: "#6b4426", sombrero: "pelo", pelo: "#3a2418", epoca: { ancho: 0.88, semilla: 1 } };
 const JOSE_J: Ropa = { camisa: "#a87445", pantalon: "#a87445", tunica: "#a87445", fajin: "#5a3a22", manto: "#dcc8a0", barba: "#3a2418", pelo: "#3a2418", sombrero: "pelo", zapatos: "#4a3020", epoca: { ancho: 1.0, rayas: "#8a5a3a", herramientas: true, semilla: 2 } };
@@ -22,7 +23,15 @@ const ANGEL = (pelo: string, sem: number, tunica = "#fbfaf5", fajin = "#e8c35a")
 const PAST_VIEJO: Ropa = { camisa: "#8a7a5a", pantalon: "#8a7a5a", tunica: "#8a7a5a", panuelo: "#a8885a", barba: "#d6d2c8", pelo: "#d6d2c8", sombrero: "pelo", cayado: true, zapatos: "#4a3020", epoca: { ancho: 1.05, corta: true, piel: "#efe6d2", semilla: 17 } };
 const PAST_JOVEN: Ropa = { camisa: "#6a7a4a", pantalon: "#6a7a4a", tunica: "#6a7a4a", fajin: "#8a5a30", sombrero: "pelo", pelo: "#2a1a12", zapatos: "#4a3020", epoca: { ancho: 0.85, corta: true, cordero: true, semilla: 18 } };
 const PAST_DORMI: Ropa = { camisa: "#7a5a3a", pantalon: "#7a5a3a", tunica: "#7a5a3a", sombrero: "gorro", colorSombrero: "#b5523a", cayado: true, zapatos: "#4a3020", epoca: { ancho: 1.2, corta: true, piel: "#d8c8a0", semilla: 19 } };
-type V = { r: Ropa; o: MunecoOpts; n: string; esc?: number };
+type F = { r?: Ropa; o?: MunecoOpts; dx: number; esc: number; oveja?: boolean };
+const V1: Ropa = { camisa: "#7a8a5a", pantalon: "#7a8a5a", tunica: "#7a8a5a", velo: "#c96a4a", fajin: "#5a3a22", sombrero: "pelo", pelo: "#2a1a12", zapatos: "#4a3020", epoca: { ancho: 0.95, cantaro: "#c8763e", semilla: 20 } };
+const V2: Ropa = { camisa: "#d8b45a", pantalon: "#d8b45a", tunica: "#d8b45a", velo: "#5a7aa8", fajin: "#8a3a2a", sombrero: "pelo", pelo: "#4a2a1a", zapatos: "#4a3020", epoca: { ancho: 1.08, cantaro: "#b8683a", semilla: 21 } };
+const NINO1: Ropa = { camisa: "#c9b48a", pantalon: "#c9b48a", tunica: "#c9b48a", fajin: "#7a4a2a", sombrero: "pelo", pelo: "#3a2a20", zapatos: "#4a3020", epoca: { ancho: 0.8, corta: true, semilla: 22 } };
+const NINA: Ropa = { camisa: "#e08a6a", pantalon: "#e08a6a", tunica: "#e08a6a", velo: "#f2e6c8", sombrero: "pelo", pelo: "#2a1a12", zapatos: "#4a3020", epoca: { ancho: 0.8, semilla: 23 } };
+const ANCIANO: Ropa = { camisa: "#6a6a7a", pantalon: "#6a6a7a", tunica: "#6a6a7a", barba: "#d6d2c8", pelo: "#d6d2c8", sombrero: "pelo", cayado: true, zapatos: "#4a3020", epoca: { ancho: 1.0, calvo: true, semilla: 24 } };
+const VENDEDOR: Ropa = { camisa: "#a85a3a", pantalon: "#a85a3a", tunica: "#a85a3a", fajin: "#e0c27a", sombrero: "nada", zapatos: "#4a3020", epoca: { ancho: 1.15, turbante: "#f0e6d0", bigote: "#2a1a12", cesta: true, semilla: 25 } };
+const OVEJERO: Ropa = { camisa: "#8a7a6a", pantalon: "#8a7a6a", tunica: "#8a7a6a", fajin: "#4a3a2a", barba: "#3a2a20", pelo: "#3a2a20", sombrero: "pelo", zapatos: "#4a3020", epoca: { ancho: 1.0, corta: true, semilla: 26 } };
+type V = { r: Ropa; o: MunecoOpts; n: string; esc?: number; grupo?: F[] };
 export const HOJAS: Record<string, { titulo: string; v: V[] }> = {
   maria: { titulo: "María", v: [
     { n: "A · de frente", r: MARIA, o: { gesto: "sonrisa" } },
@@ -66,6 +75,20 @@ export const HOJAS: Record<string, { titulo: string; v: V[] }> = {
     { n: "el dormilón", r: PAST_DORMI, o: { gesto: "ojosCerrados", pose: "quieto" } },
     { n: "el viejo, asustado", r: { ...PAST_VIEJO, cayado: false }, o: { gesto: "susto", pose: "manosCabeza" } },
   ] },
+  vecinos: { titulo: "Los vecinos, en grupitos haciendo cosas", v: [
+    { n: "dos vecinas charlando", r: V1, o: {}, grupo: [
+      { r: V1, o: { gesto: "sonrisa", giro: 0.6, mira: 1, habla: 0.6, bocaForma: "e" }, dx: -110, esc: 0.6 },
+      { r: V2, o: { gesto: "risa", giro: -0.6, mira: -1 }, dx: 110, esc: 0.6 } ] },
+    { n: "niños jugando", r: NINO1, o: {}, grupo: [
+      { r: NINO1, o: { gesto: "risa", pose: "anda", fase: 0.2, giro: 0.7, mira: 1 }, dx: -85, esc: 0.5 },
+      { r: NINA, o: { gesto: "risa", pose: "brazosArriba" }, dx: 90, esc: 0.47 } ] },
+    { n: "el vendedor y un anciano", r: VENDEDOR, o: {}, grupo: [
+      { r: ANCIANO, o: { gesto: "duda", giro: 0.5, mira: 1 }, dx: -100, esc: 0.6 },
+      { r: VENDEDOR, o: { gesto: "sonrisa", giro: -0.4, mira: -1, habla: 0.6, bocaForma: "a" }, dx: 95, esc: 0.62 } ] },
+    { n: "un hombre con su oveja", r: OVEJERO, o: {}, grupo: [
+      { r: OVEJERO, o: { gesto: "sonrisa", giro: 0.5, mira: 1 }, dx: -70, esc: 0.66 },
+      { oveja: true, dx: 110, esc: 0.6 } ] },
+  ] },
   gabriel: { titulo: "Gabriel (estilo Rick, sencillo)", v: [
     { n: "A · con aro de luz", r: GABRIEL, o: { gesto: "sonrisa", pose: "brazosAbiertos" } },
     { n: "B · sin aro, solo brillo", r: GABRIEL_SH, o: { gesto: "sonrisa", pose: "brazosAbiertos" } },
@@ -84,7 +107,11 @@ export const Reparto: React.FC<{ hoja?: string }> = ({ hoja = "maria" }) => {
     H.v.forEach((e, i) => {
       const x0 = i * 480, sc = 0.78 * (e.esc ?? 1);
       g.fillStyle = "rgba(60,40,70,0.25)"; g.beginPath(); g.ellipse(x0 + 240, 150 + 975 * sc, 130, 22, 0, 0, Math.PI * 2); g.fill();
-      g.save(); g.translate(x0 + 240 - 300 * sc, 150); g.scale(sc, sc); muneco(new Pen(g), e.r, e.o); g.restore();
+      if (e.grupo) for (const f of e.grupo) { const s2 = f.esc; g.save();
+        if (f.oveja) { g.translate(x0 + 240 + f.dx - 240 * s2, 150 + 975 * sc - 350 * s2); g.scale(s2, s2); oveja(0.2, false, -1)(new Pen(g)); }
+        else { g.translate(x0 + 240 + f.dx - 300 * s2, 150 + 975 * sc - 975 * s2); g.scale(s2, s2); muneco(new Pen(g), f.r!, f.o!); }
+        g.restore(); }
+      else { g.save(); g.translate(x0 + 240 - 300 * sc, 150); g.scale(sc, sc); muneco(new Pen(g), e.r, e.o); g.restore(); }
       g.fillStyle = "#3a2a20"; g.font = "bold 34px sans-serif"; g.fillText(e.n, x0 + 240, 1040);
     });
     continueRender(h);
