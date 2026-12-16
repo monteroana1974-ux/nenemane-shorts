@@ -109,6 +109,8 @@ export const muneco = (p: Pen, r: Ropa, o: MunecoOpts = {}) => {
   const brazo = (lado: number): Brazo => {
     const [sx, sy] = hombro(lado), osc = Math.sin(two * fase) * lado;
     if (r.epoca?.bebe) return { codo: [sx + lado * 34, sy + 100], mano: [cx + (lado < 0 ? -6 : 54), sy + (lado < 0 ? 142 : 122)] };   // acuna al niño con las dos manos
+    // brazos cruzados en época = manos en la cintura (los brazos cruzados con palitos quedaban raros)
+    if (r.epoca && pose === "brazosCruzados") return { codo: [sx + lado * 78, sy + 66], mano: [cx + lado * WE * 0.98, sy + 140] };
     if (r.epoca && (pose === "quieto" || (pose === "alto" && lado < 0) || (pose === "senala" && lado < 0))) return { codo: [sx + lado * 34, sy + 80], mano: [sx + lado * 44, sy + 160] };
     switch (pose) {
       case "anda": return { codo: [sx + lado * 22 + osc * 18, sy + 70], mano: [sx + lado * 30 + osc * 46, sy + 150] };
