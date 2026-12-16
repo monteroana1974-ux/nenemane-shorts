@@ -102,10 +102,14 @@ export const muneco = (p: Pen, r: Ropa, o: MunecoOpts = {}) => {
   } else { pierna(-1, 0); pierna(1, 0.5); }
 
   // ---------- brazos (detrás el izquierdo, delante el derecho) ----------
-  const hombro = (lado: number): P2 => [cx + lado * torW * 0.44, torTop + 46 - (bailando ? lado * S * 12 : 0)];
+  // en el cuerpo de época los hombros van en el borde de la judía, así las manos caen por fuera y se ven las dos
+  const WE = r.epoca ? 104 * (r.epoca.ancho ?? 1) * (1 - 0.12 * Math.min(1, Math.abs(giro))) : 0;
+  const hombro = (lado: number): P2 => r.epoca ? [cx + lado * WE * 0.7, torTop + 40] : [cx + lado * torW * 0.44, torTop + 46 - (bailando ? lado * S * 12 : 0)];
   type Brazo = { codo: P2; mano: P2 };
   const brazo = (lado: number): Brazo => {
     const [sx, sy] = hombro(lado), osc = Math.sin(two * fase) * lado;
+    if (r.epoca?.bebe) return { codo: [sx + lado * 34, sy + 100], mano: [cx + (lado < 0 ? -6 : 54), sy + (lado < 0 ? 142 : 122)] };   // acuna al niño con las dos manos
+    if (r.epoca && (pose === "quieto" || (pose === "alto" && lado < 0) || (pose === "senala" && lado < 0))) return { codo: [sx + lado * 34, sy + 80], mano: [sx + lado * 44, sy + 160] };
     switch (pose) {
       case "anda": return { codo: [sx + lado * 22 + osc * 18, sy + 70], mano: [sx + lado * 30 + osc * 46, sy + 150] };
       case "baila": return { codo: [sx + lado * 96 + S * 30, sy - 110 + lado * S * 18], mano: [sx + lado * 66 + S * 80, sy - 290 + lado * S * 26] };
@@ -128,7 +132,7 @@ export const muneco = (p: Pen, r: Ropa, o: MunecoOpts = {}) => {
     p.dot(b.mano[0], b.mano[1], 21, INK);
     p.dot(b.mano[0] - 6, b.mano[1] - 6, 5, "rgba(255,255,255,0.18)");
   };
-  pintaBrazo(-1);
+  if (!r.epoca) pintaBrazo(-1);
 
   // ---------- torso: judía con camisa, chaleco/chaqueta/peto y detalles ----------
   const tor: P2[] = [];
@@ -545,5 +549,6 @@ export const muneco = (p: Pen, r: Ropa, o: MunecoOpts = {}) => {
   if (r.cayado) { const b = brazo(1), [mx2, my2] = b.mano;
     stroke([[mx2 + 4, my2 + 10], [mx2 + 8, sole - 10]], 12, "#6b4426"); stroke([[mx2 + 4, my2 + 10], [mx2 + 2, my2 - 150]], 12, "#6b4426");
     p.arc(mx2 + 36, my2 - 150, 34, 34, 180, 360, 12, "#6b4426"); stroke([[mx2 + 70, my2 - 150], [mx2 + 70, my2 - 128]], 12, "#6b4426"); }
+  if (r.epoca) pintaBrazo(-1);
   pintaBrazo(1);
 };
