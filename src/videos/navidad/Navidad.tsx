@@ -14,10 +14,17 @@ import { TONE, CHAR } from "../../motor3d/shade";
 import { NOINK } from "../../motor3d/ink";
 import { IH, PH, Prof, cargaProf, mundo, profEn, mallaRelieve, camEncuadre, Encuadre } from "../../motor25d/relieve";
 import { rotulo } from "../../motor25d/props";
-import { muneco, Ropa, MunecoOpts, Gesto } from "../../motor25d/muneco";
+import { muneco, Ropa, MunecoOpts, Gesto, Pose } from "../../motor25d/muneco";
 import { burro, oveja, bebe, hoguera, pergamino, dormido, resplandor, mesa, puertaAbierta } from "../../motor25d/belen";
 import { W, TINTA } from "../../motor2d/base";
-import { MARIA, JOSE, GABRIEL, ANGEL, AUGUSTO, PASTOR, GENTE } from "./elenco";
+import { MARIA, JOSE_J, GABRIEL_SH, ANGEL, AUG_B, ESCRIBA, SOLDADO, DUENO1, DUENO2, DUENA, PAST_VIEJO, PAST_JOVEN, PAST_DORMI, V1, V2, NINO1, NINA, ANCIANO, VENDEDOR, OVEJERO } from "./reparto";
+// reparto aprobado por Ana: María embarazada desde el viaje; José con martillo en Nazaret y con bastón en el camino
+const MARIA_EMB: Ropa = { ...MARIA, epoca: { ...MARIA.epoca, embarazada: true } };
+const JOSE_V: Ropa = { ...JOSE_J, cayado: true, epoca: { ...JOSE_J.epoca, herramientas: false } };
+const JOSE_B: Ropa = { ...JOSE_J, epoca: { ...JOSE_J.epoca, herramientas: false } };
+const ANGELES: Ropa[] = [ANGEL("#5a3a22", 13), ANGEL("#2a1a12", 14, "#fdf6e4"), ANGEL("#c9602a", 15, "#f8f4ff", "#d8b8f0"), ANGEL("#e0c27a", 16, "#fbfaf5", "#9ac8e8"), ANGEL("#8a5a3a", 27, "#fff8ec", "#f2a7c3"), ANGEL("#3a2a1a", 28, "#f4f8ff", "#e8c35a")];
+const PASTORES: Ropa[] = [PAST_VIEJO, PAST_JOVEN, PAST_DORMI];
+const enCamino = (f: number) => (f >= 1945 && f < 2036) || (f >= 2255 && f < 2326);
 import TL_ES from "../../../datos/navidad_es.json";
 import BOCA_ES from "../../../datos/boca_navidad_es.json";
 
@@ -109,31 +116,50 @@ const rot = (c: Ctx, key: string, txt: string, col: string, f0: number, px: numb
   c.f >= f0 ? [O(key, txt.length <= 1 ? 256 : 512, 256, rotulo(txt, col), px, py, w * pop(c, f0), w * (txt.length <= 1 ? 1 : 0.5) * pop(c, f0), d)] : [];
 
 // reparto en escena
-const maria = (c: Ctx, px: number, py: number, m: MunecoOpts, base = 300, extra: Partial<Persona> = {}) => M(c, "maria", MARIA, px, py, base, m, 1, extra);
-const jose = (c: Ctx, px: number, py: number, m: MunecoOpts, base = 320, extra: Partial<Persona> = {}) => M(c, "jose", JOSE, px, py, base, m, 2, extra);
+const maria = (c: Ctx, px: number, py: number, m: MunecoOpts, base = 300, extra: Partial<Persona> = {}) => M(c, c.f >= 1882 ? "mariaE" : "maria", c.f >= 1882 ? MARIA_EMB : MARIA, px, py, base, m, 1, extra);
+const jose = (c: Ctx, px: number, py: number, m: MunecoOpts, base = 320, extra: Partial<Persona> = {}) => M(c, enCamino(c.f) ? "joseV" : c.f >= 1882 ? "joseB" : "jose", enCamino(c.f) ? JOSE_V : c.f >= 1882 ? JOSE_B : JOSE_J, px, py, base, m, 2, extra);
 const gabriel = (c: Ctx, px: number, py: number, m: MunecoOpts, f0: number, base = 330, extra: Partial<Persona> = {}) => {
   const k = aparece(c, f0, 12);
   return k <= 0.02 ? [] : [brillo(c, "brG", px, py - base * 0.55, base * 2.6 * k, (extra.dOv ?? profEn(c.prof, px, py)) - 0.01, 0.8 * k),
-    M(c, "gabriel", GABRIEL, px, py, base * (0.6 + 0.4 * k), { fase: fase(c, 0.5), ...m }, 3, extra)];
+    M(c, "gabriel", GABRIEL_SH, px, py, base * (0.6 + 0.4 * k), { fase: fase(c, 0.5), ...m }, 3, extra)];
 };
 const burroP = (c: Ctx, px: number, py: number, w: number, anda: boolean, vel = 1.1, izq = false) => OS(c, `burro${izq ? 'i' : ''}|${anda ? Math.floor(c.f / 2) : 0}`, 700, 620, burro(anda ? paso(c, vel) : 0.1, anda, true, izq), px, py, w, 0.96);
 const ovejaP = (c: Ctx, i: number, px: number, py: number, w: number) => OS(c, `oveja${i}|${Math.floor(c.f / 4) % 8}`, 480, 380, oveja(((c.f / 4) % 8) / 8 * 0.2, i % 3 === 1, i % 2 ? -1 : 1), px, py, w, 0.94);
 const nino = (c: Ctx, px: number, py: number, w: number, d?: number) => O(`bebe|${Math.floor(c.f / 3)}`, 360, 240, bebe(c.f / FPS), px, py, w, w * 240 / 360, d ?? profEn(c.prof, px, py + 120) + 0.04);
 const fuego = (c: Ctx, px: number, py: number, w: number) => OS(c, `fuego|${Math.floor(c.f / 2)}`, 300, 300, hoguera(c.f / FPS), px, py, w, 0.88);
-const gente = (c: Ctx, n: number, sitios: [number, number][], base = 290, m: (i: number) => MunecoOpts = () => ({})) =>
-  Array.from({ length: n }, (_, i) => { const [x, y] = sitios[i % sitios.length]; return M(c, `g${i}`, GENTE(i), x, y, base, { gesto: "normal", giro: (hh(i, 3) - 0.5) * 1.4, mira: (hh(i, 4) - 0.5) * 2, ...m(i), espaldas: false }, 10 + i); });
+// gente en grupitos, cada grupo haciendo algo (Ana: nada de filas)
+const charlaBoca = (c: Ctx, k: number): MunecoOpts => { const on = Math.floor((c.f + k * 17) / 40) % 2 === 0, t = Math.floor(c.f / 4) + k;
+  return on ? { habla: [0.4, 0.8, 0.3, 0.6][t % 4], bocaForma: ["a", "e", "m", "o"][t % 4] } : {}; };
+const charla = (c: Ctx, id: string, x: number, y: number, base = 290) => [
+  M(c, `${id}a`, V1, x - base * 0.42, y, base, { gesto: "sonrisa", giro: 0.6, mira: 1, ...charlaBoca(c, 0) }, 40 + id.length),
+  M(c, `${id}b`, V2, x + base * 0.42, y + 6, base * 1.02, { gesto: Math.floor(c.f / 40) % 2 ? "risa" : "sonrisa", giro: -0.6, mira: -1, ...charlaBoca(c, 1) }, 41 + id.length)];
+const mercado = (c: Ctx, id: string, x: number, y: number, base = 290) => [
+  M(c, `${id}a`, ANCIANO, x - base * 0.45, y, base, { gesto: "duda", giro: 0.5, mira: 1 }, 42),
+  M(c, `${id}b`, VENDEDOR, x + base * 0.4, y + 8, base * 1.04, { gesto: "sonrisa", giro: -0.4, mira: -1, ...charlaBoca(c, 2) }, 43)];
+const ninos = (c: Ctx, id: string, x: number, y: number, base = 290) => { const v = Math.cos(c.f / 22);
+  return [M(c, `${id}a`, NINO1, x + Math.sin(c.f / 22) * base * 0.5, y, base * 0.6, { gesto: "risa", pose: "anda", fase: paso(c, 1.6), giro: v > 0 ? 0.7 : -0.7, mira: v > 0 ? 1 : -1 }, 44),
+    M(c, `${id}b`, NINA, x + base * 0.55, y + 10, base * 0.56, { gesto: "risa", pose: "brazosArriba", fase: fase(c, 1) }, 45)]; };
+const conOveja = (c: Ctx, id: string, x: number, y: number, base = 290) => [
+  M(c, `${id}a`, OVEJERO, x - base * 0.3, y, base, { gesto: "sonrisa", giro: 0.5, mira: 1 }, 46), ovejaP(c, 7, x + base * 0.45, y + 10, base * 0.85)];
+const paseante = (c: Ctx, id: string, x0: number, y: number, dx: number, base = 290) =>
+  M(c, id, DUENO2, x0 + c.u * dx, y, base, { gesto: "normal", pose: "anda", fase: paso(c), giro: dx > 0 ? 0.7 : -0.7, mira: dx > 0 ? 1 : -1 }, 47);
 // el Mesías esperado: villanos mirando al horizonte
 const SITIOS_CALLE: [number, number][] = [[1000, 1560], [420, 1640], [1260, 1780], [720, 1820], [240, 1990], [1060, 2060], [600, 2260]];
 // el coro de ángeles en el cielo
 const coro = (c: Ctx, f0: number, n = 12) => Array.from({ length: n }, (_, i) => {
   const k = aparece(c, f0 + i * 4, 10); if (k <= 0.02) return null;
   const col = i % 4, fila = Math.floor(i / 4), x = 260 + col * 300 + (fila % 2) * 150 + Math.sin(c.f / 30 + i) * 14, y = 640 + fila * 260 + Math.sin(c.f / 22 + i * 2) * 16;
-  return M(c, `angel${i}`, ANGEL(i), x, y, 200 * (0.7 + 0.3 * k), { gesto: i % 3 ? "risa" : "ojosCerrados", pose: i % 2 ? "brazosArriba" : "brazosAbiertos", fase: fase(c, 0.5, i * 0.17), giro: (hh(i, 7) - 0.5) }, 30 + i, { dOv: 0.08 + (i % 3) * 0.02, vuela: true });
+  return M(c, `angel${i}`, ANGELES[i % ANGELES.length], x, y, 200 * (0.62 + 0.3 * k + (hh(i, 8) - 0.5) * 0.25), { gesto: (["risa", "sonrisa", "normal", "risa"] as Gesto[])[i % 4], habla: i % 4 === 2 ? 0.8 : undefined, bocaForma: i % 4 === 2 ? "o" : undefined, pose: (["brazosArriba", "brazosAbiertos", "manosJuntas", "brazosAbiertos"] as Pose[])[i % 4], fase: fase(c, 0.5, i * 0.17), giro: (hh(i, 7) - 0.5) }, 30 + i, { dOv: 0.08 + (i % 3) * 0.02, vuela: true });
 }).filter(Boolean) as Persona[];
 const pastores = (c: Ctx, m: (i: number) => MunecoOpts, base = 300) => [
-  M(c, "pastor0", PASTOR(0), 470, 2180, base, m(0), 20), M(c, "pastor1", PASTOR(1), 820, 2290, base * 0.92, m(1), 21), M(c, "pastor2", PASTOR(2), 1120, 2170, base, m(2), 22)];
+  M(c, "pastor0", PASTORES[0], 470, 2180, base, m(0), 20), M(c, "pastor1", PASTORES[1], 820, 2290, base * 0.85, m(1), 21), M(c, "pastor2", PASTORES[2], 1120, 2170, base, m(2), 22)];
 const rebano = (c: Ctx) => [ovejaP(c, 0, 250, 2380, 230), ovejaP(c, 1, 1250, 2420, 240), ovejaP(c, 2, 620, 2480, 250), ovejaP(c, 3, 1000, 2500, 230)];
 
+// haz de luz que baja del cielo (suave, con motas que caen)
+const rayoCielo = (t: number) => (p: Pen) => { const g = p.g;
+  const gr = g.createLinearGradient(0, 0, 0, 1000); gr.addColorStop(0, "rgba(255,240,190,0.85)"); gr.addColorStop(0.7, "rgba(255,236,180,0.35)"); gr.addColorStop(1, "rgba(255,236,180,0)");
+  g.fillStyle = gr; g.beginPath(); g.moveTo(140, 0); g.lineTo(260, 0); g.lineTo(380, 1000); g.lineTo(20, 1000); g.closePath(); g.fill();
+  for (let k = 0; k < 26; k++) { const x = 60 + ((k * 97) % 280), y = ((k * 131 + t * 90) % 1000); g.fillStyle = `rgba(255,250,220,${0.5 + 0.5 * Math.sin(t * 3 + k)})`; g.beginPath(); g.arc(x, y, 4 + (k % 3) * 2, 0, Math.PI * 2); g.fill(); } };
 // ---------------- guion visual ----------------
 // las frases y sus cuadros están en datos/navidad_es.json; los cortes caen justo antes de la palabra
 const BEBE_EST: [number, number] = [930, 1345];
@@ -141,14 +167,16 @@ const TOMAS: Toma[] = [
   // ¿Por qué el niño más esperado de la historia nació en un establo, lejos de su casa?
   T(0, "establo", { x: 720, y: 1500, z: 1.0 }, { x: 860, y: 1420, z: 1.5 }, (c) => [nino(c, ...BEBE_EST, 270)]),
   T(73, "establo", { x: 880, y: 1380, z: 2.3 }, { x: 880, y: 1370, z: 3.0 }, (c) => [nino(c, ...BEBE_EST, 270)]),
-  T(107, "nazaret_calle", { x: 720, y: 1250, z: 1.15 }, { x: 760, y: 1200, z: 1.45 }),
+  T(107, "nazaret_taller", { x: 1000, y: 1700, z: 1.6 }, { x: 1010, y: 1700, z: 1.95 }, (c) => [jose(c, 960, 1850, { gesto: "normal", pose: "martilla", fase: fase(c, 0.5), giro: 0.5, mira: 1 })]),
   // Hace más de dos mil años, todo un pueblo esperaba al Mesías, el rey que vendría a liberarlos.
-  T(154, "nazaret_calle", { x: 760, y: 1560, z: 1.25 }, { x: 720, y: 1500, z: 1.0 }, (c) => gente(c, 7, SITIOS_CALLE, 290, (i) => ({ gesto: i % 2 ? "duda" : "normal", pose: i % 3 === 1 ? "anda" : "quieto", fase: paso(c, 1, i * 0.3) }))),
-  T(225, "nazaret_calle", { x: 720, y: 1700, z: 1.5 }, { x: 720, y: 1690, z: 1.9 }, (c) => gente(c, 7, SITIOS_CALLE, 290, (i) => ({ gesto: i % 2 ? "sonrisa" : "ojosCerrados", pose: "manosJuntas", giro: 0 }))),
+  T(154, "nazaret_calle", { x: 760, y: 1560, z: 1.25 }, { x: 720, y: 1500, z: 1.0 }, (c) => [...charla(c, "ch", 430, 1700), ...mercado(c, "me", 1080, 1860), ...ninos(c, "ni", 640, 2280)]),
+
+  T(225, "nazaret_calle", { x: 720, y: 1660, z: 1.5 }, { x: 720, y: 1650, z: 1.9 }, (c) => [M(c, "esp1", ANCIANO, 560, 2000, 290, { gesto: "sonrisa", giro: 0.4, mira: 1 }, 48), M(c, "esp2", V2, 880, 2010, 290, { gesto: "sonrisa", pose: "manosJuntas", giro: -0.4, mira: -1 }, 49)]),
+
   T(269, "cielo", { x: 720, y: 900, z: 1.3 }, { x: 720, y: 640, z: 2.1 }),
   // En Nazaret vivía una joven llamada María.
   T(327, "nazaret_calle", { x: 720, y: 1550, z: 1.25 }, { x: 760, y: 1640, z: 1.7 }, (c) => [maria(c, 560 + c.u * 140, 2120, { gesto: "sonrisa", pose: "anda", fase: paso(c, 1), giro: 0.7, mira: 1 })]),
-  T(387, "nazaret_calle", { x: 700, y: 1760, z: 2.7 }, { x: 700, y: 1760, z: 3.2 }, (c) => [maria(c, 700, 2120, { gesto: "sonrisa", mira: 0.5 })]),
+  T(387, "nazaret_calle", { x: 700, y: 1500, z: 2.1 }, { x: 700, y: 1480, z: 2.5 }, (c) => [maria(c, 700, 2120, { gesto: "sonrisa", mira: 0.5 })]),
   // Un día, el ángel Gabriel se le apareció: «No temas, María.
   T(406, "nazaret_casa", { x: 720, y: 1700, z: 1.15 }, { x: 760, y: 1720, z: 1.45 }, (c) => [maria(c, 470, 2080, { gesto: c.f > 455 ? "sorpresa" : "normal", pose: "manosJuntas", mira: 1 }), ...gabriel(c, 1030, 2000, { gesto: "sonrisa", pose: "brazosAbiertos" }, 437)]),
   T(487, "nazaret_casa", { x: 1020, y: 1600, z: 2.4 }, { x: 1020, y: 1590, z: 2.9 }, (c) => [...gabriel(c, 1030, 2000, { gesto: "sonrisa", pose: "brazosAbiertos" }, 0)]),
@@ -163,7 +191,9 @@ const TOMAS: Toma[] = [
   T(778, "nazaret_casa", { x: 740, y: 1720, z: 1.2 }, { x: 760, y: 1700, z: 1.5 }, (c) => [maria(c, 470, 2080, { gesto: "normal", pose: "manosJuntas", mira: 1 }), ...gabriel(c, 1030, 2000, { gesto: "sonrisa", pose: "brazosAbiertos" }, 0)]),
   T(825, "nazaret_casa", { x: 480, y: 1660, z: 2.2 }, { x: 480, y: 1650, z: 2.9 }, (c) => [brillo(c, "brM", 470, 1650, 900 * (0.5 + 0.5 * aparece(c, 830, 40)), 0.33, 0.7), maria(c, 470, 2080, { gesto: "ojosCerrados", pose: "manosJuntas" })]),
   T(910, "nazaret_casa", { x: 1020, y: 1600, z: 2.5 }, { x: 1020, y: 1590, z: 3.0 }, (c) => [...gabriel(c, 1030, 2000, { gesto: "sonrisa", pose: "brazosAbiertos" }, 0)]),
-  T(978, "establo", { x: 860, y: 1450, z: 1.5 }, { x: 880, y: 1380, z: 2.3 }),
+  // «será llamado Hijo de Dios»: María recogida y la luz del cielo bajando sobre ella (Ana: el pesebre vacío se quedaba en poca cosa)
+  T(978, "nazaret_casa", { x: 480, y: 1520, z: 1.9 }, { x: 480, y: 1560, z: 2.4 }, (c) => [O(`rayo|${Math.floor(c.f / 2)}`, 400, 1000, rayoCielo(c.f / FPS), 470, 1350, 520, 1300, 0.36, true),
+    brillo(c, "brM3", 470, 1700, 760, 0.34, 0.6), maria(c, 470, 2080, { gesto: c.f > 1000 ? "sonrisa" : "ojosCerrados", pose: "manosJuntas", rubor: c.f > 1000 })]),
   // Porque para Dios nada hay imposible».
   T(1036, "nazaret_casa", { x: 1020, y: 1620, z: 2.2 }, { x: 1020, y: 1600, z: 3.0 }, (c) => [...gabriel(c, 1030, 2000, { gesto: "risa", pose: "brazosAbiertos" }, 0)]),
   // Y María respondió: «Adelante».
@@ -183,28 +213,28 @@ const TOMAS: Toma[] = [
   // Y ellos vivían muy lejos, en Nazaret.
   T(1607, "camino2", { x: 1000, y: 1000, z: 2.6 }, { x: 720, y: 1350, z: 1.0 }),
   // Fíjate: en Roma, el emperador Augusto se empeñó en hacer un censo, y cada uno tenía que inscribirse en su ciudad.
-  T(1685, "roma", { x: 860, y: 1250, z: 1.25 }, { x: 760, y: 1330, z: 1.0 }, (c) => [M(c, "augusto", AUGUSTO, 820, 2050, 330, { gesto: "chulo" }, 5)]),
-  T(1719, "roma", { x: 820, y: 1660, z: 2.4 }, { x: 820, y: 1650, z: 2.9 }, (c) => [M(c, "augusto", AUGUSTO, 820, 2050, 330, { gesto: "chulo" }, 5)]),
-  T(1753, "roma", { x: 960, y: 1720, z: 1.8 }, { x: 980, y: 1720, z: 2.2 }, (c) => [M(c, "augusto", AUGUSTO, 820, 2050, 330, { gesto: "dientes", pose: "senala" }, 5), O(`perg2|${Math.floor(c.u * 10)}`, 420, 520, pergamino(Math.floor(c.u * 10) + 1), 1230, 1640, 280, 347, profEn(c.prof, 1230, 1760))]),
+  T(1685, "roma", { x: 860, y: 1250, z: 1.25 }, { x: 760, y: 1330, z: 1.0 }, (c) => [M(c, "augusto", AUG_B, 820, 2050, 330, { gesto: "chulo" }, 5)]),
+  T(1719, "roma", { x: 820, y: 1660, z: 2.4 }, { x: 820, y: 1650, z: 2.9 }, (c) => [M(c, "augusto", AUG_B, 820, 2050, 330, { gesto: "chulo" }, 5)]),
+  T(1753, "roma", { x: 960, y: 1720, z: 1.8 }, { x: 980, y: 1720, z: 2.2 }, (c) => [M(c, "augusto", AUG_B, 820, 2050, 330, { gesto: "dientes", pose: "senala" }, 5), O(`perg2|${Math.floor(c.u * 10)}`, 420, 520, pergamino(Math.floor(c.u * 10) + 1), 1230, 1640, 280, 347, profEn(c.prof, 1230, 1760))]),
   T(1796, "nazaret_calle", { x: 760, y: 1700, z: 1.25 }, { x: 800, y: 1760, z: 1.6 }, (c) => [OS(c, "mesa", 560, 300, mesa, 1020, 1900, 420), O("perg3", 420, 520, pergamino(6), 990, 1760, 110, 136, profEn(c.prof, 1000, 1910)),
-    M(c, "escriba", { camisa: "#fff", pantalon: "#fff", tunica: "#f4efe2", fajin: "#a8322a", manto: "#a8322a", pelo: "#3a2a20", zapatos: "#8a5a30" }, 1150, 1820, 290, { gesto: "chulo", pose: "sostiene" }, 6),
-    ...gente(c, 5, [[820, 1960], [620, 2060], [420, 2180], [250, 2330], [540, 2420]], 300, (i) => ({ gesto: (["duda", "normal", "enfado", "triste", "normal"] as Gesto[])[i], giro: 0.6, mira: 1 }))]),
+    M(c, "escriba", ESCRIBA, 1150, 1820, 290, { gesto: "chulo", pose: "sostiene", giro: -0.5, mira: -1 }, 6), M(c, "soldado", SOLDADO, 1330, 1880, 300, { gesto: "enfado" }, 9),
+    ...([[V1, 800, 1960], [ANCIANO, 600, 2070], [OVEJERO, 400, 2200], [V2, 230, 2350]] as [Ropa, number, number][]).map(([r, x, y], i) => M(c, `cola${i}`, r, x, y, 300, { gesto: (["duda", "normal", "triste", "sonrisa"] as Gesto[])[i], giro: 0.6, mira: 1, ...(i === 1 ? charlaBoca(c, 3) : {}) }, 50 + i))]),
   // Y José era de la familia de David.
   T(1882, "nazaret_calle", { x: 720, y: 1560, z: 2.2 }, { x: 720, y: 1550, z: 2.7 }, (c) => [jose(c, 720, 2100, { gesto: "chulo" }), ...rot(c, "corona", "♛", "#ffd23f", 1925, 720, 1430, 160, 0.4)]),
   // Así que tuvieron que ponerse en camino… hacia Belén.
-  T(1945, "camino4", { x: 760, y: 1700, z: 1.8 }, { x: 720, y: 1800, z: 1.4 }, (c) => [burroP(c, 520 + c.u * 160, 2260, 560, true), jose(c, 800 + c.u * 160, 2220, { gesto: "normal", pose: "anda", fase: paso(c), giro: 0.7, mira: 1 }), maria(c, 420 + c.u * 160, 2280, { gesto: "normal", pose: "anda", fase: paso(c, 1.1, 0.4), giro: 0.7, mira: 1 })]),
-  T(1989, "camino3", { x: 720, y: 1300, z: 1.0 }, { x: 740, y: 1240, z: 1.25 }, (c) => [burroP(c, 640 + c.u * 40, 1560, 110, true), jose(c, 720 + c.u * 40, 1560, { pose: "anda", fase: paso(c), giro: 0.7 }, 90), maria(c, 610 + c.u * 40, 1570, { pose: "anda", fase: paso(c, 1.1, 0.4), giro: 0.7 }, 85)]),
+  T(1945, "camino4", { x: 760, y: 1700, z: 1.8 }, { x: 720, y: 1800, z: 1.4 }, (c) => [burroP(c, 520 + c.u * 170, 2260 - c.u * 90, 560, true), jose(c, 800 + c.u * 170, 2220 - c.u * 90, { gesto: "normal", pose: "anda", fase: paso(c), giro: 0.7, mira: 1 }), maria(c, 420 + c.u * 170, 2280 - c.u * 90, { gesto: "normal", pose: "anda", fase: paso(c, 1.1, 0.4), giro: 0.7, mira: 1 })]),
+  T(1989, "camino3", { x: 720, y: 1300, z: 1.0 }, { x: 740, y: 1240, z: 1.25 }, (c) => [burroP(c, 700 - c.u * 40, 1560 - c.u * 10, 110, true, 1.1, true), jose(c, 620 - c.u * 40, 1560 - c.u * 10, { pose: "anda", fase: paso(c), giro: -0.7, mira: -1 }, 90), maria(c, 780 - c.u * 40, 1570 - c.u * 10, { pose: "anda", fase: paso(c, 1.1, 0.4), giro: -0.7, mira: -1 }, 85)]),
   T(2011, "camino2", { x: 960, y: 1120, z: 1.7 }, { x: 975, y: 1050, z: 2.1 }),
   // Al llegar, Belén estaba llena.
-  T(2036, "belen2", { x: 740, y: 1700, z: 1.25 }, { x: 720, y: 1650, z: 1.0 }, (c) => gente(c, 11, [[820, 1430], [1000, 1520], [640, 1560], [1200, 1660], [420, 1720], [880, 1760], [260, 1880], [1150, 1960], [620, 2050], [1000, 2250], [330, 2350]], 290, (i) => ({ pose: i % 2 ? "anda" : "quieto", fase: paso(c, 1, i * 0.2), gesto: (["normal", "duda", "enfado", "sonrisa"] as Gesto[])[i % 4], giro: (hh(i, 9) - 0.5) * 1.6 }))),
+  T(2036, "belen2", { x: 740, y: 1700, z: 1.25 }, { x: 720, y: 1650, z: 1.0 }, (c) => [...mercado(c, "bm", 1160, 1620), ...charla(c, "bc", 300, 1720), paseante(c, "bp", 760, 1900, 160), ...conOveja(c, "bo", 1080, 2200), ...ninos(c, "bn", 380, 2380)]),
   // Llamaron a una puerta. Y a otra. Y a otra.
   T(2098, "belen", { x: 420, y: 1500, z: 2.0 }, { x: 420, y: 1490, z: 2.4 }, (c) => [jose(c, 520, 1760, { gesto: "normal", pose: "llama", fase: fase(c, 2) }, 300, { espejo: true }), ...rot(c, "toc", "¡TOC TOC!", "#ffe14d", 2110, 380, 1250, 380, 0.3)]),
   T(2136, "belen2", { x: 380, y: 1450, z: 2.0 }, { x: 390, y: 1440, z: 2.4 }, (c) => [O("puerta2", 300, 540, puertaAbierta, 222, 1352, 172, 520, profEn(c.prof, 222, 1350)),
-    Mfix(c, "casa1", GENTE(3), 228, 1600, 400, { gesto: "triste", pose: "alto", fase: fase(c, 2), inclina: Math.sin(c.f / 3) * 10, giro: 0.6, mira: 1 }, 7, profEn(c.prof, 222, 1350) + 0.03),
-    jose(c, 470, 1700, { gesto: "duda", mira: -1, giro: -0.6 }, 300, { espejo: true })]),
+    Mfix(c, "casa1", DUENO1, 228, 1600, 400, { gesto: "triste", pose: "alto", fase: fase(c, 2), inclina: Math.sin(c.f / 3) * 10, giro: 0.6, mira: 1 }, 7, profEn(c.prof, 222, 1350) + 0.03),
+    jose(c, 470, 1700, { gesto: "duda", mira: -1, giro: -0.6 }, 300)]),
   T(2161, "belen", { x: 380, y: 1450, z: 2.2 }, { x: 380, y: 1440, z: 2.6 }, (c) => [O("puerta1", 300, 540, puertaAbierta, 240, 1405, 186, 530, profEn(c.prof, 240, 1400)),
-    Mfix(c, "casa2", GENTE(5), 246, 1660, 410, { gesto: "enfado", pose: "alto", fase: fase(c, 2), inclina: Math.sin(c.f / 3) * 10, giro: 0.6, mira: 1 }, 8, profEn(c.prof, 240, 1400) + 0.03),
-    jose(c, 500, 1760, { gesto: "triste", mira: -1, giro: -0.6 }, 300, { espejo: true })]),
+    Mfix(c, "casa2", DUENA, 246, 1660, 410, { gesto: "triste", pose: "alto", fase: fase(c, 2), inclina: Math.sin(c.f / 3) * 10, giro: 0.6, mira: 1 }, 8, profEn(c.prof, 240, 1400) + 0.03),
+    jose(c, 500, 1760, { gesto: "triste", mira: -1, giro: -0.6 }, 300)]),
   // No había sitio para ellos en la posada.
   T(2187, "belen2", { x: 740, y: 1680, z: 1.65 }, { x: 720, y: 1650, z: 1.3 }, (c) => [burroP(c, 520, 2060, 540, false), maria(c, 760, 2030, { gesto: "triste" }), jose(c, 930, 2010, { gesto: "triste", mira: -1 })]),
   // Y aquella noche, en un establo, nació Jesús.
