@@ -19,7 +19,10 @@ const DUENO1: Ropa = { camisa: "#8a6a4a", pantalon: "#8a6a4a", tunica: "#8a6a4a"
 const DUENO2: Ropa = { camisa: "#3f7a6a", pantalon: "#3f7a6a", tunica: "#3f7a6a", fajin: "#c9a06b", sombrero: "nada", zapatos: "#4a3020", epoca: { ancho: 0.95, turbante: "#e0c27a", bigote: "#2a1a12", semilla: 11 } };
 const DUENA: Ropa = { camisa: "#b5523a", pantalon: "#b5523a", tunica: "#b5523a", velo: "#d9a441", fajin: "#5a3a22", sombrero: "pelo", pelo: "#2a1a12", zapatos: "#4a3020", epoca: { ancho: 1.05, bebe: true, semilla: 12 } };
 const ANGEL = (pelo: string, sem: number, tunica = "#fbfaf5", fajin = "#e8c35a"): Ropa => ({ ...GABRIEL_SH, pelo, tunica, camisa: tunica, pantalon: tunica, fajin, epoca: { ancho: 0.85, brillo: true, semilla: sem } });
-type V = { r: Ropa; o: MunecoOpts; n: string };
+const PAST_VIEJO: Ropa = { camisa: "#8a7a5a", pantalon: "#8a7a5a", tunica: "#8a7a5a", panuelo: "#a8885a", barba: "#d6d2c8", pelo: "#d6d2c8", sombrero: "pelo", cayado: true, zapatos: "#4a3020", epoca: { ancho: 1.05, corta: true, piel: "#efe6d2", semilla: 17 } };
+const PAST_JOVEN: Ropa = { camisa: "#6a7a4a", pantalon: "#6a7a4a", tunica: "#6a7a4a", fajin: "#8a5a30", sombrero: "pelo", pelo: "#2a1a12", zapatos: "#4a3020", epoca: { ancho: 0.85, corta: true, cordero: true, semilla: 18 } };
+const PAST_DORMI: Ropa = { camisa: "#7a5a3a", pantalon: "#7a5a3a", tunica: "#7a5a3a", sombrero: "gorro", colorSombrero: "#b5523a", cayado: true, zapatos: "#4a3020", epoca: { ancho: 1.2, corta: true, piel: "#d8c8a0", semilla: 19 } };
+type V = { r: Ropa; o: MunecoOpts; n: string; esc?: number };
 export const HOJAS: Record<string, { titulo: string; v: V[] }> = {
   maria: { titulo: "María", v: [
     { n: "A · de frente", r: MARIA, o: { gesto: "sonrisa" } },
@@ -57,6 +60,12 @@ export const HOJAS: Record<string, { titulo: string; v: V[] }> = {
     { n: "riendo de alegría", r: ANGEL("#c9602a", 15, "#f8f4ff", "#d8b8f0"), o: { gesto: "risa", pose: "brazosArriba" } },
     { n: "mirando hacia abajo", r: ANGEL("#e0c27a", 16, "#fbfaf5", "#9ac8e8"), o: { gesto: "sonrisa", pose: "manosJuntas", giro: -0.6, mira: -1 } },
   ] },
+  pastores: { titulo: "Los pastores", v: [
+    { n: "el viejo (barba blanca)", r: PAST_VIEJO, o: { gesto: "sonrisa", pose: "quieto" } },
+    { n: "el joven con su corderito", r: PAST_JOVEN, o: { gesto: "sonrisa" }, esc: 0.88 },
+    { n: "el dormilón", r: PAST_DORMI, o: { gesto: "ojosCerrados", pose: "quieto" } },
+    { n: "el viejo, asustado", r: { ...PAST_VIEJO, cayado: false }, o: { gesto: "susto", pose: "manosCabeza" } },
+  ] },
   gabriel: { titulo: "Gabriel (estilo Rick, sencillo)", v: [
     { n: "A · con aro de luz", r: GABRIEL, o: { gesto: "sonrisa", pose: "brazosAbiertos" } },
     { n: "B · sin aro, solo brillo", r: GABRIEL_SH, o: { gesto: "sonrisa", pose: "brazosAbiertos" } },
@@ -73,7 +82,7 @@ export const Reparto: React.FC<{ hoja?: string }> = ({ hoja = "maria" }) => {
     const gr = g.createLinearGradient(0, 0, 0, c.height); gr.addColorStop(0, "#f3e6cc"); gr.addColorStop(0.72, "#e8d3ab"); gr.addColorStop(1, "#cfb184"); g.fillStyle = gr; g.fillRect(0, 0, c.width, c.height);
     g.fillStyle = "#3a2a20"; g.font = "bold 64px sans-serif"; g.textAlign = "center"; g.fillText(H.titulo, c.width / 2, 90);
     H.v.forEach((e, i) => {
-      const x0 = i * 480, sc = 0.78;
+      const x0 = i * 480, sc = 0.78 * (e.esc ?? 1);
       g.fillStyle = "rgba(60,40,70,0.25)"; g.beginPath(); g.ellipse(x0 + 240, 150 + 975 * sc, 130, 22, 0, 0, Math.PI * 2); g.fill();
       g.save(); g.translate(x0 + 240 - 300 * sc, 150); g.scale(sc, sc); muneco(new Pen(g), e.r, e.o); g.restore();
       g.fillStyle = "#3a2a20"; g.font = "bold 34px sans-serif"; g.fillText(e.n, x0 + 240, 1040);

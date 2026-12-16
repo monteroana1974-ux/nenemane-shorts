@@ -27,7 +27,7 @@ export type Ropa = {
   // corona de laurel (emperador), alas y aureola (ángeles), cayado (pastores)
   tunica?: string; fajin?: string; manto?: string; velo?: string; panuelo?: string; barba?: string; laurel?: boolean; alas?: string; halo?: boolean; cayado?: boolean;
   // estilo Rick para la Navidad: cuerpo de judía/barril sin rectas, la ropa dentro de un solo contorno, pies que apuntan hacia donde anda
-  epoca?: { delantal?: string; turbante?: string; bigote?: string; bebe?: boolean; tablilla?: boolean; casco?: string; armadura?: boolean; lanza?: boolean; calvo?: boolean; ancho?: number; corta?: boolean; embarazada?: boolean; rayas?: string; piel?: string; herramientas?: boolean; brillo?: boolean; banda?: string; semilla?: number };
+  epoca?: { cordero?: boolean; delantal?: string; turbante?: string; bigote?: string; bebe?: boolean; tablilla?: boolean; casco?: string; armadura?: boolean; lanza?: boolean; calvo?: boolean; ancho?: number; corta?: boolean; embarazada?: boolean; rayas?: string; piel?: string; herramientas?: boolean; brillo?: boolean; banda?: string; semilla?: number };
 };
 export type Gesto = "normal" | "sonrisa" | "risa" | "sorpresa" | "susto" | "enfado" | "dientes" | "duda" | "nervioso" | "chulo" | "triste" | "grito" | "ojosCerrados";
 export type Pose = "quieto" | "anda" | "baila" | "brazosArriba" | "manosCabeza" | "sostiene" | "senala" | "brazosCruzados" | "puno" | "manosJuntas" | "brazosAbiertos" | "llama" | "alto";
@@ -108,7 +108,7 @@ export const muneco = (p: Pen, r: Ropa, o: MunecoOpts = {}) => {
   type Brazo = { codo: P2; mano: P2 };
   const brazo = (lado: number): Brazo => {
     const [sx, sy] = hombro(lado), osc = Math.sin(two * fase) * lado;
-    if (r.epoca?.bebe) return { codo: [sx + lado * 34, sy + 100], mano: [cx + (lado < 0 ? -6 : 54), sy + (lado < 0 ? 142 : 122)] };   // acuna al niño con las dos manos
+    if (r.epoca?.bebe || r.epoca?.cordero) return { codo: [sx + lado * 34, sy + 100], mano: [cx + (lado < 0 ? -6 : 54), sy + (lado < 0 ? 142 : 122)] };   // acuna al niño con las dos manos
     // brazos cruzados en época = manos en la cintura (los brazos cruzados con palitos quedaban raros)
     if (r.epoca && pose === "brazosCruzados") return { codo: [sx + lado * 78, sy + 66], mano: [cx + lado * WE * 0.98, sy + 140] };
     if (r.epoca && (pose === "quieto" || (pose === "alto" && lado < 0) || (pose === "senala" && lado < 0))) return { codo: [sx + lado * 34, sy + 80], mano: [sx + lado * 44, sy + 160] };
@@ -309,6 +309,7 @@ export const muneco = (p: Pen, r: Ropa, o: MunecoOpts = {}) => {
   // estilo época: de lado la cara mira hacia donde va (tres cuartos): rasgos desplazados, ojos más juntos y nariz asomando por el perfil
   const tres = !!r.epoca && Math.abs(giro) > 0.15, gs = Math.sign(giro);
   const fcx = hcx + giro * (r.epoca ? 85 : 50);
+  let barbaEpoca = (): void => {};
   // nariz de perfil: solo una pequeña en los hombres con barba (Ana: sin nariz en María ni en el ángel)
   if (tres && !espaldas && !tela && r.barba) { const nx = hcx + gs * headR * 0.95, ny = hcy + 16;
     shape(elp(nx, ny, 11, 9, 20), "#fbfbf8", OL - 1); p.ell(nx - gs * 8, ny, 9, 12, "#fbfbf8", 0); }
@@ -373,13 +374,14 @@ export const muneco = (p: Pen, r: Ropa, o: MunecoOpts = {}) => {
       default: p.stroke([[fcx - 22, my], [fcx + 22, my]], 8);
     }
   };
-  if (r.barba && r.epoca) { // barba recortada: solo mandíbula y barbilla, la boca queda a la vista; bigote fino
+  barbaEpoca = () => { // barba recortada: solo mandíbula y barbilla, la boca queda a la vista; bigote fino
     const bpts: P2[] = [];
     const bo = tres ? giro * 26 : 0; for (let k = 0; k <= 20; k++) { const a = Math.PI * (0.06 + 0.88 * k / 20); bpts.push([hcx + bo + Math.cos(a) * headR * (0.93 - Math.abs(bo) / 260), hcy + 18 + Math.sin(a) * headR * 0.86]); }
     const bw = 70 - Math.abs(bo) * 0.9; for (let k = 0; k <= 10; k++) { const u = k / 10; bpts.push([hcx + bo * 1.6 - bw + 2 * bw * u, my + 22 + Math.sin(u * Math.PI) * 6]); }
-    shape(bpts, r.barba, 7);
-    shape([[fcx - 4, my - 20], [fcx - 40, my - 10], [fcx - 44, my - 20], [fcx - 14, my - 28]], r.barba, 0); shape([[fcx + 4, my - 20], [fcx + 40, my - 10], [fcx + 44, my - 20], [fcx + 14, my - 28]], r.barba, 0);
-  } else if (r.barba) {
+    shape(bpts, r.barba!, 7);
+    shape([[fcx - 4, my - 20], [fcx - 40, my - 10], [fcx - 44, my - 20], [fcx - 14, my - 28]], r.barba!, 0); shape([[fcx + 4, my - 20], [fcx + 40, my - 10], [fcx + 44, my - 20], [fcx + 14, my - 28]], r.barba!, 0);
+  };
+  if (r.barba && r.epoca) { barbaEpoca();  } else if (r.barba) {
     const bpts: P2[] = [];
     for (let k = 0; k <= 20; k++) { const a = Math.PI * (0.02 + 0.96 * k / 20); bpts.push([hcx + Math.cos(a) * headR * 0.88, hcy + 28 + Math.sin(a) * headR * 0.9]); }
     bpts.push([fcx + 30, my + 10], [fcx + 44, my - 22], [fcx - 44, my - 22], [fcx - 30, my + 10]);
@@ -498,6 +500,7 @@ export const muneco = (p: Pen, r: Ropa, o: MunecoOpts = {}) => {
     shape(banda, tela, OL);
     g.strokeStyle = "rgba(255,255,255,0.28)"; g.lineWidth = 5; g.beginPath(); g.ellipse(hcx, hcy - headR * 0.05, headR * 1.02, headR * 1.02, 0, Math.PI * 1.2, Math.PI * 1.5); g.stroke();
     if (r.panuelo) p.arc(hcx, hcy - headR * 0.55, headR * 0.98, headR * 0.3, 195, 345, 11, "#3a2414");
+    if (r.barba) barbaEpoca();
     // con capucha no asoma la nariz (Ana): basta con desplazar la cara
   } else if (tela && !espaldas) {
     p.clip(head, () => { g.fillStyle = tela; g.beginPath(); g.ellipse(hcx, hcy - headR * 0.62, headR * 1.1, headR * 0.5, 0, Math.PI, Math.PI * 2); g.lineTo(hcx + headR * 1.1, hcy - headR * 0.4); g.lineTo(hcx - headR * 1.1, hcy - headR * 0.4); g.fill(); });
@@ -532,6 +535,12 @@ export const muneco = (p: Pen, r: Ropa, o: MunecoOpts = {}) => {
   if (r.epoca?.bigote && !espaldas) { const bc = r.epoca.bigote, my = hcy + 52; for (const sd of [-1, 1]) shape([[fcx, my - 22], [fcx + sd * 46, my - 18], [fcx + sd * 58, my - 2], [fcx + sd * 40, my - 10], [fcx, my - 12]], bc, 5); }
   if (r.epoca?.bebe) { const bx = cx + 6, by = torTop + 140; // niño en brazos
     g.save(); g.translate(bx, by); g.rotate(-0.25); shape(elp(0, 0, 70, 38, 30), "#e8dcc4", 6); shape(elp(-48, -6, 30, 30, 24), "#fbfbf8", 6); p.dot(-56, -10, 4, INK); p.dot(-42, -10, 4, INK); p.arc(-49, 2, 8, 5, 20, 160, 4); g.restore(); }
+  if (r.epoca?.cordero) { const bx = cx + 4, by = torTop + 132; // corderito en brazos
+    for (let k = 0; k < 9; k++) { const a = (k / 9) * two; shape(elp(bx + 8 + Math.cos(a) * 46, by + Math.sin(a) * 26, 22, 20, 16), "#f4f0e6", 5); }
+    shape(elp(bx + 8, by, 50, 30, 24), "#f4f0e6", 0);
+    shape(elp(bx - 52, by - 14, 22, 26, 20), "#3a3030", 5); shape(elp(bx - 70, by - 30, 14, 7, 12), "#3a3030", 4); shape(elp(bx - 34, by - 34, 14, 7, 12), "#3a3030", 4);
+    p.dot(bx - 59, by - 18, 4, "#ffffff"); p.dot(bx - 45, by - 18, 4, "#ffffff");
+  }
   if (r.epoca?.casco) { const c0 = r.epoca.casco, ty = hcy - headR * 0.35;
     // penacho rojo
     const pen: P2[] = []; for (let k = 0; k <= 16; k++) { const a = Math.PI * (1.05 + 0.9 * k / 16); pen.push([hcx + Math.cos(a) * headR * 0.9, hcy - headR * 0.95 + Math.sin(a) * headR * 0.55]); }
