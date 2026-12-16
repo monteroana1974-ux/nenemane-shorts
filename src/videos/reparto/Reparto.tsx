@@ -15,6 +15,9 @@ const AUG_A: Ropa = { camisa: "#f4efe2", pantalon: "#f4efe2", tunica: "#f4efe2",
 const AUG_B: Ropa = { ...AUG_A, tunica: "#7a2a7a", camisa: "#7a2a7a", manto: "#f2d27a", pelo: "#c9a06b", epoca: { ancho: 1.05, banda: "#f2d27a", semilla: 7 } };
 const ESCRIBA: Ropa = { camisa: "#c9b48a", pantalon: "#c9b48a", tunica: "#c9b48a", fajin: "#6a4a2a", sombrero: "pelo", pelo: "#5a4a3a", zapatos: "#5a3a22", epoca: { ancho: 1.05, calvo: true, tablilla: true, semilla: 8 } };
 const SOLDADO: Ropa = { camisa: "#b0352a", pantalon: "#b0352a", tunica: "#b0352a", sombrero: "nada", zapatos: "#5a3a22", epoca: { ancho: 1.0, corta: true, armadura: true, casco: "#c9a64a", lanza: true, semilla: 9 } };
+const DUENO1: Ropa = { camisa: "#8a6a4a", pantalon: "#8a6a4a", tunica: "#8a6a4a", sombrero: "pelo", pelo: "#3a2a20", zapatos: "#4a3020", epoca: { ancho: 1.25, calvo: true, delantal: "#e8dcc4", semilla: 10 } };
+const DUENO2: Ropa = { camisa: "#3f7a6a", pantalon: "#3f7a6a", tunica: "#3f7a6a", fajin: "#c9a06b", sombrero: "nada", zapatos: "#4a3020", epoca: { ancho: 0.95, turbante: "#e0c27a", bigote: "#2a1a12", semilla: 11 } };
+const DUENA: Ropa = { camisa: "#b5523a", pantalon: "#b5523a", tunica: "#b5523a", velo: "#d9a441", fajin: "#5a3a22", sombrero: "pelo", pelo: "#2a1a12", zapatos: "#4a3020", epoca: { ancho: 1.05, bebe: true, semilla: 12 } };
 type V = { r: Ropa; o: MunecoOpts; n: string };
 export const HOJAS: Record<string, { titulo: string; v: V[] }> = {
   maria: { titulo: "María", v: [
@@ -40,6 +43,12 @@ export const HOJAS: Record<string, { titulo: string; v: V[] }> = {
     { n: "Augusto B · túnica morada", r: AUG_B, o: { gesto: "chulo", pose: "brazosCruzados" } },
     { n: "Escriba del censo", r: ESCRIBA, o: { gesto: "duda", pose: "sostiene" } },
     { n: "Soldado romano", r: SOLDADO, o: { gesto: "enfado", pose: "quieto" } },
+  ] },
+  puertas: { titulo: "Los de las puertas de Belén", v: [
+    { n: "1 · calvo con delantal", r: DUENO1, o: { gesto: "enfado", pose: "alto" } },
+    { n: "2 · turbante y bigote", r: DUENO2, o: { gesto: "chulo", pose: "brazosCruzados" } },
+    { n: "3 · mujer con su niño", r: DUENA, o: { gesto: "triste", pose: "manosJuntas" } },
+    { n: "1 · diciendo que no (de lado)", r: DUENO1, o: { gesto: "enfado", pose: "alto", giro: -0.7, mira: -1 } },
   ] },
   gabriel: { titulo: "Gabriel (estilo Rick, sencillo)", v: [
     { n: "A · con aro de luz", r: GABRIEL, o: { gesto: "sonrisa", pose: "brazosAbiertos" } },
