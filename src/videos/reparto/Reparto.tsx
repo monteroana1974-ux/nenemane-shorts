@@ -18,6 +18,7 @@ const SOLDADO: Ropa = { camisa: "#b0352a", pantalon: "#b0352a", tunica: "#b0352a
 const DUENO1: Ropa = { camisa: "#8a6a4a", pantalon: "#8a6a4a", tunica: "#8a6a4a", sombrero: "pelo", pelo: "#3a2a20", zapatos: "#4a3020", epoca: { ancho: 1.25, calvo: true, delantal: "#e8dcc4", semilla: 10 } };
 const DUENO2: Ropa = { camisa: "#3f7a6a", pantalon: "#3f7a6a", tunica: "#3f7a6a", fajin: "#c9a06b", sombrero: "nada", zapatos: "#4a3020", epoca: { ancho: 0.95, turbante: "#e0c27a", bigote: "#2a1a12", semilla: 11 } };
 const DUENA: Ropa = { camisa: "#b5523a", pantalon: "#b5523a", tunica: "#b5523a", velo: "#d9a441", fajin: "#5a3a22", sombrero: "pelo", pelo: "#2a1a12", zapatos: "#4a3020", epoca: { ancho: 1.05, bebe: true, semilla: 12 } };
+const ANGEL = (pelo: string, sem: number, tunica = "#fbfaf5", fajin = "#e8c35a"): Ropa => ({ ...GABRIEL_SH, pelo, tunica, camisa: tunica, pantalon: tunica, fajin, epoca: { ancho: 0.85, brillo: true, semilla: sem } });
 type V = { r: Ropa; o: MunecoOpts; n: string };
 export const HOJAS: Record<string, { titulo: string; v: V[] }> = {
   maria: { titulo: "María", v: [
@@ -49,6 +50,12 @@ export const HOJAS: Record<string, { titulo: string; v: V[] }> = {
     { n: "2 · turbante y bigote", r: DUENO2, o: { gesto: "chulo", pose: "brazosCruzados" } },
     { n: "3 · mujer con su niño", r: DUENA, o: { gesto: "triste", pose: "manosJuntas" } },
     { n: "1 · diciendo que no (de lado)", r: DUENO1, o: { gesto: "enfado", pose: "alto", giro: -0.7, mira: -1 } },
+  ] },
+  angeles: { titulo: "Los ángeles del coro (cada uno distinto)", v: [
+    { n: "cantando", r: ANGEL("#5a3a22", 13), o: { gesto: "normal", habla: 0.9, bocaForma: "o", pose: "manosJuntas" } },
+    { n: "brazos abiertos", r: ANGEL("#2a1a12", 14, "#fdf6e4"), o: { gesto: "sonrisa", pose: "brazosAbiertos" } },
+    { n: "riendo de alegría", r: ANGEL("#c9602a", 15, "#f8f4ff", "#d8b8f0"), o: { gesto: "risa", pose: "brazosArriba" } },
+    { n: "mirando hacia abajo", r: ANGEL("#e0c27a", 16, "#fbfaf5", "#9ac8e8"), o: { gesto: "sonrisa", pose: "manosJuntas", giro: -0.6, mira: -1 } },
   ] },
   gabriel: { titulo: "Gabriel (estilo Rick, sencillo)", v: [
     { n: "A · con aro de luz", r: GABRIEL, o: { gesto: "sonrisa", pose: "brazosAbiertos" } },

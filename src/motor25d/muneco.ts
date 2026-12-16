@@ -434,7 +434,9 @@ export const muneco = (p: Pen, r: Ropa, o: MunecoOpts = {}) => {
       shape(pts, col, 7); break;
     }
     case "pelo": case "melena": case "cinta": if (r.epoca && r.epoca.calvo) {
-      for (const sd of [-1, 1]) shape(elp(hcx + sd * headR * 0.9, hcy - headR * 0.02, 15, 34, 20), r.pelo ?? "#3a2a20", 5);
+      // pelo a los lados; al girar, el del lado de la cara se esconde y el de atrás se mete hacia el centro
+      const gT = Math.abs(giro) > 0.15 ? Math.sign(giro) : 0;
+      for (const sd of [-1, 1]) { if (gT && sd === gT) continue; shape(elp(hcx + sd * headR * (gT ? 0.72 : 0.9), hcy - headR * 0.02, gT ? 20 : 15, 34, 20), r.pelo ?? "#3a2a20", 5); }
       g.strokeStyle = "rgba(255,255,255,0.6)"; g.lineWidth = 6; g.beginPath(); g.ellipse(hcx - 20, hcy - headR * 0.7, 30, 12, -0.3, Math.PI * 1.1, Math.PI * 1.9); g.stroke();
       break;
     } else if (r.epoca && !(r.velo || r.panuelo)) { // pelo de época: casquete suave con flequillo ondulado, sin picos
