@@ -171,7 +171,7 @@ const TOMAS: Toma[] = [
   // Hace más de dos mil años, todo un pueblo esperaba al Mesías, el rey que vendría a liberarlos.
   T(154, "nazaret_calle", { x: 760, y: 1560, z: 1.25 }, { x: 720, y: 1500, z: 1.0 }, (c) => [...charla(c, "ch", 430, 1700), ...mercado(c, "me", 1080, 1860), ...ninos(c, "ni", 640, 2280)]),
 
-  T(225, "nazaret_calle", { x: 720, y: 1660, z: 1.5 }, { x: 720, y: 1650, z: 1.9 }, (c) => [M(c, "esp1", ANCIANO, 560, 2000, 290, { gesto: "sonrisa", giro: 0.4, mira: 1 }, 48), M(c, "esp2", V2, 880, 2010, 290, { gesto: "sonrisa", pose: "manosJuntas", giro: -0.4, mira: -1 }, 49)]),
+  T(225, "nazaret_calle", { x: 720, y: 1700, z: 1.5 }, { x: 720, y: 1690, z: 1.9 }, (c) => [M(c, "esp1", ANCIANO, 560, 2000, 290, { gesto: "sonrisa", giro: 0.4, mira: 1 }, 48), M(c, "esp2", V2, 880, 2010, 290, { gesto: "sonrisa", pose: "manosJuntas", giro: -0.4, mira: -1 }, 49)]),
 
   T(269, "cielo", { x: 720, y: 900, z: 1.3 }, { x: 720, y: 640, z: 2.1 }),
   // En Nazaret vivía una joven llamada María.
