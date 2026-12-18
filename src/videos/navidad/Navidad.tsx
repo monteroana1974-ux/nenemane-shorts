@@ -216,9 +216,9 @@ const TOMAS: Toma[] = [
   T(1685, "roma", { x: 860, y: 1250, z: 1.25 }, { x: 760, y: 1330, z: 1.0 }, (c) => [M(c, "augusto", AUG_B, 820, 2050, 330, { gesto: "chulo" }, 5)]),
   T(1719, "roma", { x: 820, y: 1660, z: 2.4 }, { x: 820, y: 1650, z: 2.9 }, (c) => [M(c, "augusto", AUG_B, 820, 2050, 330, { gesto: "chulo" }, 5)]),
   T(1753, "roma", { x: 960, y: 1720, z: 1.8 }, { x: 980, y: 1720, z: 2.2 }, (c) => [M(c, "augusto", AUG_B, 820, 2050, 330, { gesto: "dientes", pose: "senala" }, 5), O(`perg2|${Math.floor(c.u * 10)}`, 420, 520, pergamino(Math.floor(c.u * 10) + 1, "latin"), 1230, 1640, 280, 347, profEn(c.prof, 1230, 1760))]),
-  T(1796, "nazaret_calle", { x: 760, y: 1700, z: 1.25 }, { x: 800, y: 1760, z: 1.6 }, (c) => [OS(c, "mesa", 560, 300, mesa, 1020, 1900, 420), O("perg3", 420, 520, pergamino(6, "latin"), 990, 1760, 110, 136, profEn(c.prof, 1000, 1910)),
-    M(c, "escriba", ESCRIBA, 1150, 1820, 290, { gesto: "chulo", pose: "sostiene", giro: -0.5, mira: -1 }, 6), M(c, "soldado", SOLDADO, 1330, 1880, 300, { gesto: "enfado" }, 9),
-    ...([[V1, 800, 1960], [ANCIANO, 600, 2070], [OVEJERO, 400, 2200], [V2, 230, 2350]] as [Ropa, number, number][]).map(([r, x, y], i) => M(c, `cola${i}`, r, x, y, 300, { gesto: (["duda", "normal", "triste", "sonrisa"] as Gesto[])[i], giro: 0.6, mira: 1, ...(i === 1 ? charlaBoca(c, 3) : {}) }, 50 + i))]),
+  T(1796, "nazaret_calle", { x: 760, y: 1700, z: 1.25 }, { x: 800, y: 1740, z: 1.55 }, (c) => [OS(c, "mesa", 560, 300, mesa, 940, 1900, 420), O("perg3", 420, 520, pergamino(6, "latin"), 910, 1760, 110, 136, profEn(c.prof, 920, 1910)),
+    M(c, "escriba", ESCRIBA, 1070, 1820, 290, { gesto: "chulo", pose: "sostiene", giro: -0.5, mira: -1 }, 6), M(c, "soldado", SOLDADO, 1150, 1730, 280, { gesto: "enfado", giro: -0.4, mira: -1 }, 9),
+    ...([[V1, 740, 1960], [ANCIANO, 560, 2070], [OVEJERO, 380, 2200], [V2, 220, 2350]] as [Ropa, number, number][]).map(([r, x, y], i) => M(c, `cola${i}`, r, x, y, 300, { gesto: (["duda", "normal", "triste", "sonrisa"] as Gesto[])[i], giro: 0.6, mira: 1, ...(i === 1 ? charlaBoca(c, 3) : {}) }, 50 + i))]),
   // Y José era de la familia de David.
   T(1882, "nazaret_calle", { x: 720, y: 1560, z: 2.2 }, { x: 720, y: 1550, z: 2.7 }, (c) => [jose(c, 720, 2100, { gesto: "chulo" }), ...rot(c, "corona", "♛", "#ffd23f", 1925, 720, 1430, 160, 0.4)]),
   // Así que tuvieron que ponerse en camino… hacia Belén.
@@ -353,6 +353,7 @@ const PROPIOS = new Set(["maría", "josé", "dios", "david", "mesías", "belén"
 const texto = (k: number) => {
   const ps = TL.palabras, w = limpia(ps[k].t), low = w.toLowerCase();
   if (low === "adelante") return "¡Adelante!";
+  if ((low === "gloria" || low === "glory") && ps[k + 2] && /^(dios|god)$/i.test(limpia(ps[k + 2].t))) return low === "gloria" ? "Gloria" : "Glory";
   if (PROPIOS.has(low)) return w.charAt(0).toUpperCase() + w.slice(1);
   if (low === "hijo" && ps[k + 2] && limpia(ps[k + 2].t).toLowerCase() === "dios") return "Hijo";
   const prev = ps[k - 1]?.t ?? ".";
@@ -396,12 +397,7 @@ const Cierre: React.FC = () => {
       <div style={{ marginTop: 160, fontFamily: "Montserrat", fontWeight: 900, textAlign: "center", color: "#fff", WebkitTextStroke: `10px ${TINTA}`, paintOrder: "stroke fill" }}>
         <div style={{ fontSize: 46, letterSpacing: 8, color: "#ffe14d", opacity: entra(0) }}>{tx.serie}</div>
         <div style={{ fontSize: 72, marginTop: 20, opacity: entra(4), padding: "0 60px", lineHeight: 1.05 }}>{tx.titulo}</div>
-        <div style={{ fontSize: 150, marginTop: 70, opacity: entra(10), transform: `scale(${1 + 0.04 * pulso})` }}>NeNeMaNé</div>
-        <div style={{ fontSize: 52, marginTop: 10, opacity: entra(14), color: "#9ec5ff", WebkitTextStroke: `8px ${TINTA}` }}>nenemane.com</div>
-        <div style={{ fontSize: 48, marginTop: 56, opacity: entra(18), color: "#ffd27a", letterSpacing: 2 }}>♪ Cristo Redentor</div>
-        <div style={{ fontSize: 54, marginTop: 34, opacity: entra(24), color: "#7dff6a" }}>{tx.guarda}</div>
-        <div style={{ fontSize: 46, marginTop: 6, opacity: entra(26), color: "#7dff6a" }}>{tx.sigue}</div>
-        <div style={{ fontSize: 36, marginTop: 56, opacity: entra(34), color: "#ffffff", padding: "0 80px", lineHeight: 1.2 }}>{tx.prox}</div>
+        <div style={{ fontSize: 44, marginTop: 150, opacity: entra(14), color: "#ffffff", padding: "0 80px", lineHeight: 1.25 }}>{tx.prox}</div>
       </div>
     </AbsoluteFill>
   );
