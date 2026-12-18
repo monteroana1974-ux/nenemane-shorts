@@ -226,7 +226,7 @@ const TOMAS: Toma[] = [
   T(1989, "camino3", { x: 720, y: 1300, z: 1.0 }, { x: 740, y: 1240, z: 1.25 }, (c) => [burroP(c, 700 - c.u * 40, 1560 - c.u * 10, 110, true, 1.1, true), jose(c, 620 - c.u * 40, 1560 - c.u * 10, { pose: "anda", fase: paso(c), giro: -0.7, mira: -1 }, 90), maria(c, 780 - c.u * 40, 1570 - c.u * 10, { pose: "anda", fase: paso(c, 1.1, 0.4), giro: -0.7, mira: -1 }, 85)]),
   T(2011, "camino2", { x: 960, y: 1120, z: 1.7 }, { x: 975, y: 1050, z: 2.1 }),
   // Al llegar, Belén estaba llena.
-  T(2036, "belen2", { x: 740, y: 1700, z: 1.25 }, { x: 720, y: 1650, z: 1.0 }, (c) => [...mercado(c, "bm", 1160, 1620), ...charla(c, "bc", 300, 1720), paseante(c, "bp", 760, 1900, 160), ...conOveja(c, "bo", 1080, 2200), ...ninos(c, "bn", 380, 2380)]),
+  T(2036, "belen2", { x: 740, y: 1700, z: 1.25 }, { x: 720, y: 1650, z: 1.0 }, (c) => [...mercado(c, "bm", 1160, 1620), ...charla(c, "bc", 300, 1720), paseante(c, "bp", 760, 1900, 160), ...conOveja(c, "bo", 1080, 2200)]),
   // Llamaron a una puerta. Y a otra. Y a otra.
   T(2098, "belen", { x: 420, y: 1500, z: 2.0 }, { x: 420, y: 1490, z: 2.4 }, (c) => [jose(c, 520, 1760, { gesto: "normal", pose: "llama", fase: fase(c, 2), giro: 0.6, mira: 1 }, 300, { espejo: true }), ...rot(c, "toc", "¡TOC TOC!", "#ffe14d", 2110, 380, 1250, 380, 0.3)]),
   T(2136, "belen2", { x: 380, y: 1450, z: 2.0 }, { x: 390, y: 1440, z: 2.4 }, (c) => [O("puerta2", 300, 540, puertaAbierta, 222, 1352, 172, 520, profEn(c.prof, 222, 1350)),
