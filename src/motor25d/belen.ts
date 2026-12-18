@@ -25,7 +25,7 @@ const sombra = (p: Pen, pts: P2[], w: number, h: number, alpha = 0.25) => p.clip
 export const burro = (fase: number, anda: boolean, carga = true, izq = false) => (p: Pen) => {
   const g = p.g, gris = "#8d8a86", claro = "#d9d4cc";
   if (izq) { g.translate(700, 0); g.scale(-1, 1); }
-  g.translate(0, 60);
+  g.translate(-50, 60); // la cabeza no se sale del lienzo (Ana: hocico cortado)
   const bob = anda ? Math.abs(Math.sin(two * fase)) * 6 : 0;
   // patas (las de atrás primero)
   const pata = (x: number, ph: number, oscuro: boolean) => {
@@ -60,8 +60,8 @@ export const burro = (fase: number, anda: boolean, carga = true, izq = false) =>
   forma(p, [[90, -108], [120, -225], [112, -100]], gris, 7);
   const cabeza = elp(120, -60, 80, 52, 32);
   forma(p, cabeza, gris, 9);
-  forma(p, elp(178, -40, 42, 38, 24), claro, 7);                 // hocico
-  p.dot(188, -48, 6, INK); p.arc(176, -22, 14, 8, 20, 160, 5);
+  forma(p, elp(176, -42, 44, 36, 24), "#b8b0a4", 7);            // hocico gris claro (el blanco con boca parecía una carita)
+  forma(p, elp(196, -50, 7, 10, 12), "#4a4440", 0); p.stroke([[160, -18], [192, -20]], 5);
   // ojo con pestañas
   p.ell(110, -78, 12, 14, "#ffffff", 5); p.ell(114, -76, 6, 8, INK, 0); p.dot(112, -80, 2, "#ffffff");
   p.stroke([[100, -92], [94, -100]], 4); p.stroke([[110, -94], [108, -104]], 4);
@@ -133,13 +133,24 @@ export const hoguera = (t: number) => (p: Pen) => {
 };
 
 /** Pergamino (420 x 520): hoja vertical entre dos rodillos de madera con pomos, letras a mano que van apareciendo */
-export const pergamino = (lineas: number) => (p: Pen) => {
+// Isaías 7,14 y Miqueas 5,1 (sin vocales, para que se lea a ese tamaño)
+const HEBREO = ["הנה העלמה הרה", "וילדת בן", "וקראת שמו", "עמנו אל", "· · ·", "ואתה בית לחם", "אפרתה", "ממך לי יצא"];
+// Lucas 2,1 en la Vulgata: «exiit edictum a Caesare Augusto ut describeretur universus orbis»
+const LATIN = ["EXIIT EDICTVM", "A CAESARE", "AVGVSTO", "VT DESCRIBERETVR", "VNIVERSVS", "ORBIS"];
+export const pergamino = (lineas: number, texto?: "hebreo" | "latin") => (p: Pen) => {
   const g = p.g;
   const hoja: P2[] = [[80, 80], [340, 80], [348, 200], [338, 320], [346, 440], [74, 440], [82, 320], [72, 200]];
   const pg = g.createLinearGradient(80, 0, 340, 0); pg.addColorStop(0, "#d8c08a"); pg.addColorStop(0.15, "#f1e2b8"); pg.addColorStop(0.85, "#f1e2b8"); pg.addColorStop(1, "#d8c08a");
   forma(p, hoja, pg, 6);
   g.strokeStyle = "#3a2414"; g.lineWidth = 4; g.lineCap = "round";
-  for (let k = 0; k < Math.min(10, lineas); k++) {        // renglones de letras (de derecha a izquierda)
+  if (texto) { // texto de verdad: hebreo (de derecha a izquierda) o latín
+    const L = texto === "hebreo" ? HEBREO : LATIN, fs = texto === "hebreo" ? 34 : 24;
+    g.fillStyle = "#3a2414"; g.font = `bold ${fs}px FreeSerif, "DejaVu Serif", serif`; g.textBaseline = "middle";
+    g.textAlign = texto === "hebreo" ? "right" : "center"; g.direction = texto === "hebreo" ? "rtl" : "ltr";
+    const n = Math.min(L.length, lineas), dy = Math.min(44, 300 / n);
+    L.slice(0, n).forEach((t, k) => g.fillText(t, texto === "hebreo" ? 318 : 210, 128 + k * dy + (300 - dy * n) / 2, 236));
+    g.direction = "ltr";
+  } else for (let k = 0; k < Math.min(10, lineas); k++) {        // renglones de letras (de derecha a izquierda)
     let x = 310; const y = 118 + k * 32, n = 5 + ((k * 7) % 4);
     for (let j = 0; j < n && x > 110; j++) { const w = 12 + ((k * 13 + j * 7) % 14); g.beginPath(); g.moveTo(x, y - 8); g.lineTo(x - w, y - 8); g.lineTo(x - w, y + 6); if (j % 2) { g.moveTo(x - w * 0.5, y - 8); g.lineTo(x - w * 0.5, y + 2); } g.stroke(); x -= w + 10; }
   }
