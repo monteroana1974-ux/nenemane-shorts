@@ -182,27 +182,34 @@ export const puertaAbierta = (p: Pen) => {
 
 /** José dormido en la estera (900 x 420): manta, cabeza con barba y pañuelo, «Zzz» */
 export const dormido = (t: number) => (p: Pen) => {
+  // José dormido con el estilo nuevo: cabeza a la derecha sobre la almohada del fondo (Ana), manta redondeada sin rectas
   const g = p.g;
   const resp = Math.sin(t * 2.2) * 6;
-  // manta
-  const manta: P2[] = [[200, 330], [260, 210 - resp], [480, 190 - resp], [740, 220], [820, 330]];
+  const manta: P2[] = [];
+  for (let k = 0; k <= 20; k++) { const u = k / 20; manta.push([90 + u * 600, 300 - Math.sin(u * Math.PI) * (95 + resp) - (u > 0.75 ? (u - 0.75) * 120 : 0)]); }
+  manta.push([700, 335]); for (let k = 0; k <= 10; k++) { const u = k / 10; manta.push([700 - u * 620, 335 + Math.sin(u * Math.PI) * 8]); }
+  g.save(); g.translate(-8, 6); forma(p, manta, INK, 0); g.restore();
   forma(p, manta, "#a87445", 8);
-  g.strokeStyle = "rgba(20,10,40,0.2)"; g.lineWidth = 5; for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(320 + k * 110, 215 - resp); g.quadraticCurveTo(340 + k * 110, 270, 320 + k * 110, 330); g.stroke(); }
-  sombra(p, manta, 620, 140, 0.3);
-  forma(p, elp(836, 316, 34, 18, 16), "#8a5a30", 6);                  // pie
-  // almohada y cabeza
-  forma(p, elp(170, 300, 110, 40, 24), "#e6dcc6", 7);
-  const cab = elp(190, 220, 100, 94, 40);
-  forma(p, [[90, 180], [140, 110], [240, 110], [290, 180], [300, 300], [80, 300]], "#d8ccb0", 8); // pañuelo
-  forma(p, cab, "#fbfbf8", 9);
-  p.arc(190, 175, 92, 26, 190, 350, 10, "#3a2414");
-  forma(p, [...elp(190, 250, 82, 70, 24, 10, 170)], "#4a2e1c", 6);     // barba
-  p.arc(160, 212, 16, 10, 20, 160, 7); p.arc(222, 212, 16, 10, 20, 160, 7); // ojos cerrados
-  p.ell(190, 262, 12, 8, "#5a1a26", 0);
-  // Zzz flotando
+  g.strokeStyle = "rgba(255,255,255,0.35)"; g.lineWidth = 12; for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(230 + k * 150, 250 - resp); g.quadraticCurveTo(250 + k * 150, 290, 236 + k * 150, 332); g.stroke(); }
+  sombra(p, manta, 380, 140, 0.25);
+  forma(p, elp(70, 318, 30, 16, 16), "#4a3020", 6);                    // pie asomando
+  // almohada y cabeza (a la derecha)
+  forma(p, elp(760, 300, 118, 42, 24), "#e6dcc6", 7);
+  const hx = 740, hy = 222;
+  forma(p, elp(hx, hy, 98, 94, 40), "#fbfbf8", 9);
+  // pelo de época (casquete) y barba recortada
+  const pelo: P2[] = []; for (let k = 0; k <= 20; k++) { const a2 = Math.PI * (1.1 + 0.8 * k / 20); pelo.push([hx + Math.cos(a2) * 101, hy + Math.sin(a2) * 97]); }
+  for (let k = 0; k <= 6; k++) { const u = k / 6; pelo.push([hx + 90 - 180 * u, hy - 48 + Math.sin(u * Math.PI * 3) * 8]); }
+  forma(p, pelo, "#3a2418", 8);
+  const barba: P2[] = []; for (let k = 0; k <= 16; k++) { const a2 = Math.PI * (0.08 + 0.84 * k / 16); barba.push([hx + Math.cos(a2) * 90, hy + 16 + Math.sin(a2) * 80]); }
+  for (let k = 0; k <= 8; k++) { const u = k / 8; barba.push([hx + 64 - 128 * u, hy + 64 + Math.sin(u * Math.PI) * 5]); }
+  forma(p, barba, "#3a2418", 7);
+  p.arc(hx - 32, hy + 4, 16, 10, 20, 160, 7); p.arc(hx + 32, hy + 4, 16, 10, 20, 160, 7);   // ojos cerrados
+  p.ell(hx, hy + 52, 10, 6, "#5a1a26", 0);
+  // Zzz flotando hacia la izquierda, por encima de la cabeza
   g.font = "900 64px Montserrat, sans-serif"; g.lineWidth = 10; g.strokeStyle = INK; g.fillStyle = "#ffffff";
-  for (let k = 0; k < 3; k++) { const q = (t * 0.5 + k / 3) % 1; g.globalAlpha = Math.sin(q * Math.PI); const x = 290 + q * 120 + k * 20, y = 150 - q * 130, s = 0.6 + q * 0.6;
-    g.save(); g.translate(x, y); g.scale(s, s); g.strokeText("Z", 0, 0); g.fillText("Z", 0, 0); g.restore(); }
+  for (let k = 0; k < 3; k++) { const q = (t * 0.5 + k / 3) % 1; g.globalAlpha = Math.sin(q * Math.PI); const x = 600 - q * 120 - k * 20, y = 150 - q * 130, s2 = 0.6 + q * 0.6;
+    g.save(); g.translate(x, y); g.scale(s2, s2); g.strokeText("Z", 0, 0); g.fillText("Z", 0, 0); g.restore(); }
   g.globalAlpha = 1;
 };
 
